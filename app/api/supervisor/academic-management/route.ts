@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync } from 'crypto';
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '../../../../lib/supabaseAdmin';
+import { verifyDegreeFourSupervisor, verifySupervisorCredentials } from '../../../../lib/supervisorAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
     const supportedActions = [
       'list', 'save-teacher', 'delete-teacher', 'save-subject', 'delete-subject',
       'save-class', 'delete-class', 'save-schedule', 'delete-schedule',
-      'teacher-grades',
+      'teacher-grades', 'save-student-subject-status', 'delete-student-subject-status', 'attendance-options',
     ];
     if (!supportedActions.includes(action)) return errorResponse('invalid-action', 400);
 
@@ -100,6 +101,29 @@ export async function POST(request: Request) {
       return databaseErrorResponse('supabase-client-configuration-failed', error, 503);
     }
     if (!supabase) return errorResponse('academic-management-server-key-missing', 503, 'Supabase admin client could not be initialized.');
+
+    if (action === 'attendance-options') {
+      const supervisorAuth = await verifySupervisorCredentials(supabase, username, password);
+      if (supervisorAuth.failed) return errorResponse('supervisor-lookup-failed', 500);
+      if (!supervisorAuth.valid) {
+        const supportAuth = await verifyDegreeFourSupervisor(supabase, username, password);
+        if (supportAuth.failed) return errorResponse('supervisor-lookup-failed', 500);
+        if (!supportAuth.valid) return errorResponse('supervisor-credentials-invalid', 401);
+      }
+
+      const [subjects, classes] = await Promise.all([
+        supabase.from('academic_subjects').select('id, name, student_year, teacher_id').order('student_year').order('name'),
+        supabase.from('student_classes').select('id, name, student_year, capacity').order('student_year').order('name'),
+      ]);
+      const failed = [subjects, classes].find((result) => result.error);
+      if (failed?.error) return databaseErrorResponse('attendance-options-load-failed', failed.error);
+      return NextResponse.json({
+        success: true,
+        subjects: subjects.data ?? [],
+        classes: classes.data ?? [],
+      }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+
     if (!await verifySupervisor(supabase, username, password)) return errorResponse('supervisor-credentials-invalid', 401);
 
     if (action === 'teacher-grades') {
@@ -191,13 +215,85 @@ export async function POST(request: Request) {
       ]);
       const failed = [teachers, subjects, classes, schedule].find((result) => result.error);
       if (failed?.error) return databaseErrorResponse('academic-management-load-failed', failed.error);
+      const [statusesResult, studentsResult] = await Promise.all([
+        supabase.from('student_subject_statuses')
+          .select('student_id, subject_id, status, has_previous_coursework, previous_coursework_score, updated_at')
+          .order('updated_at', { ascending: false }),
+        supabase.from('students')
+          .select('"الرقم الجامعي", "اسم الطالب", "اسم الاب", "الكنية", "السنه الدراسية", "الفئة"')
+          .order('الرقم الجامعي'),
+      ]);
+      const statusesMissing = statusesResult.error
+        && (statusesResult.error.code === 'PGRST205'
+          || /does not exist|relation|could not find the .*table/i.test(statusesResult.error.message));
+      if (statusesResult.error && !statusesMissing) return databaseErrorResponse('academic-statuses-load-failed', statusesResult.error);
+      if (studentsResult.error) return databaseErrorResponse('academic-students-load-failed', studentsResult.error);
+      const students = (studentsResult.data ?? []).map((row) => {
+        const record = row as Record<string, unknown>;
+        const name = [record['اسم الطالب'], record['اسم الاب'], record['الكنية']].map(clean).filter(Boolean).join(' ');
+        return {
+          id: clean(record['الرقم الجامعي']),
+          name,
+          year: clean(record['السنه الدراسية']),
+          className: clean(record['الفئة']),
+        };
+      }).filter((student) => student.id);
       return NextResponse.json({
         success: true,
         teachers: teachers.data ?? [],
         subjects: subjects.data ?? [],
         classes: classes.data ?? [],
         schedule: schedule.data ?? [],
+        students,
+        statuses: statusesMissing ? [] : (statusesResult.data ?? []),
       });
+    }
+
+    if (action === 'save-student-subject-status') {
+      const studentId = clean(body.studentId);
+      const subjectId = clean(body.subjectId);
+      const status = clean(body.status);
+      const hasPreviousCoursework = body.hasPreviousCoursework === true;
+      const previousCourseworkScore = body.previousCourseworkScore === null || body.previousCourseworkScore === ''
+        ? null
+        : Number(body.previousCourseworkScore);
+      if (!studentId || !subjectId || !['حامل', 'مرفع'].includes(status)
+        || (hasPreviousCoursework && (previousCourseworkScore === null || !Number.isFinite(previousCourseworkScore) || previousCourseworkScore < 0 || previousCourseworkScore > 1000))
+        || (!hasPreviousCoursework && previousCourseworkScore !== null)) {
+        return errorResponse('invalid-student-subject-status', 400);
+      }
+      const [{ data: student, error: studentError }, { data: subject, error: subjectError }] = await Promise.all([
+        supabase.from('students').select('"الرقم الجامعي"').eq('الرقم الجامعي', studentId).maybeSingle(),
+        supabase.from('academic_subjects').select('id').eq('id', subjectId).maybeSingle(),
+      ]);
+      if (studentError) return databaseErrorResponse('student-status-student-load-failed', studentError);
+      if (subjectError) return databaseErrorResponse('student-status-subject-load-failed', subjectError);
+      if (!student) return errorResponse('student-not-found', 404);
+      if (!subject) return errorResponse('subject-not-found', 404);
+      const payload = {
+        student_id: studentId,
+        subject_id: subjectId,
+        status,
+        has_previous_coursework: hasPreviousCoursework,
+        previous_coursework_score: hasPreviousCoursework ? previousCourseworkScore : null,
+        updated_at: new Date().toISOString(),
+      };
+      const { error } = await supabase.from('student_subject_statuses')
+        .upsert(payload, { onConflict: 'student_id,subject_id' });
+      if (error) return databaseErrorResponse('student-subject-status-save-failed', error);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === 'delete-student-subject-status') {
+      const studentId = clean(body.studentId);
+      const subjectId = clean(body.subjectId);
+      if (!studentId || !subjectId) return errorResponse('invalid-student-subject-status', 400);
+      const { error } = await supabase.from('student_subject_statuses')
+        .delete()
+        .eq('student_id', studentId)
+        .eq('subject_id', subjectId);
+      if (error) return databaseErrorResponse('student-subject-status-delete-failed', error);
+      return NextResponse.json({ success: true });
     }
 
     if (action === 'save-teacher') {

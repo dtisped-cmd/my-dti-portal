@@ -148,7 +148,7 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 10px;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -167,7 +167,7 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 10px;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -358,29 +358,29 @@ html[data-theme='dark'] .announcement-notice.error {
 }
 
 :root {
-  --primary-color: #aca075;
-  --secondary-color: #8a7d5a;
-  --accent-color: #c4b78a;
+  --primary-color: #b69a59;
+  --secondary-color: #80642b;
+  --accent-color: #dec98e;
   --error-color: #e53935;
   --success-color: #43a047;
-  --text-dark: #2c3e50;
+  --text-dark: #3d3422;
   --text-light: #f8f9fa;
-  --light-bg: #f5f7fa;
-  --border-color: #e2e8e0;
+  --light-bg: #fffdf8;
+  --border-color: #e8dfc9;
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.12);
-  --page-bg: linear-gradient(135deg, #f5f7fa 0%, #e6e9e0 100%);
+  --page-bg: linear-gradient(135deg, #ffffff 0%, #fbf8ef 100%);
   --page-surface: rgba(255, 255, 255, 0.96);
-  --page-surface-soft: #f8faf8;
+  --page-surface-soft: #fffdf8;
   --page-surface-strong: #ffffff;
-  --page-text: #2c3e50;
-  --page-text-soft: #555;
-  --page-text-muted: #6b7280;
-  --page-border: #e2e8e0;
+  --page-text: #3d3422;
+  --page-text-soft: #5e5543;
+  --page-text-muted: #786f5e;
+  --page-border: #e8dfc9;
   --page-card: #ffffff;
-  --page-card-alt: #f8fafc;
-  --page-shadow: rgba(22, 39, 35, 0.12);
-  --logo-glow: rgba(47, 63, 58, 0.12);
-  --login-overlay: rgba(15, 32, 29, 0.42);
+  --page-card-alt: #fdfbf6;
+  --page-shadow: rgba(91, 70, 31, 0.12);
+  --logo-glow: rgba(182, 154, 89, 0.16);
+  --login-overlay: rgba(32, 27, 17, 0.2);
 }
 
 .student-shell {
@@ -516,7 +516,7 @@ html[data-theme='dark'] .announcement-notice.error {
   border-radius: 22px;
   background: #fff;
   box-shadow: 0 18px 50px rgba(26, 61, 52, 0.1);
-  color: #163a32;
+  color: #3f3522;
 }
 
 .student-chat-header {
@@ -524,7 +524,7 @@ html[data-theme='dark'] .announcement-notice.error {
   align-items: center;
   gap: 14px;
   padding: 22px 26px;
-  background: linear-gradient(115deg, #0f766e, #155e63);
+  background: linear-gradient(115deg, #80642b, #705828);
   color: #fff;
 }
 
@@ -581,7 +581,7 @@ html[data-theme='dark'] .announcement-notice.error {
   padding: 20px;
   background:
     radial-gradient(circle at 10% 15%, rgba(204, 251, 241, 0.35), transparent 27%),
-    #f5f8f7;
+    #fdfbf6;
 }
 
 .student-chat-messages {
@@ -616,8 +616,8 @@ html[data-theme='dark'] .announcement-notice.error {
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: #d9e9e4;
-  color: #236457;
+  background: #f4eddd;
+  color: #80642b;
   font-weight: 800;
 }
 
@@ -643,12 +643,12 @@ html[data-theme='dark'] .announcement-notice.error {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  color: #55736b;
+  color: #786844;
   font-size: 0.75rem;
 }
 
 .chat-message-meta strong {
-  color: #176657;
+  color: #755d2e;
   font-size: 0.8rem;
 }
 
@@ -659,7 +659,7 @@ html[data-theme='dark'] .announcement-notice.error {
 
 .chat-message-text {
   margin: 7px 0 0;
-  color: #203d36;
+  color: #3f3522;
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -688,13 +688,13 @@ html[data-theme='dark'] .announcement-notice.error {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #55736b;
+  color: #786844;
   cursor: pointer;
 }
 
 .chat-message-actions button:hover {
-  background: rgba(15, 118, 110, 0.1);
-  color: #0f766e;
+  background: rgba(128, 100, 43, 0.1);
+  color: #80642b;
 }
 
 .chat-message-actions button:last-child:hover {
@@ -718,10 +718,10 @@ html[data-theme='dark'] .announcement-notice.error {
   align-items: center;
   gap: 9px;
   padding: 9px 11px;
-  border: 1px solid #d4e4df;
+  border: 1px solid #e8dfc9;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.76);
-  color: #176657;
+  color: #755d2e;
   text-align: right;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -773,7 +773,7 @@ html[data-theme='dark'] .announcement-notice.error {
   border: 1px solid #9ccbbe;
   border-radius: 10px;
   background: #fff;
-  color: #203d36;
+  color: #3f3522;
   font: inherit;
 }
 
@@ -786,7 +786,7 @@ html[data-theme='dark'] .announcement-notice.error {
   padding: 6px 12px;
   border: 0;
   border-radius: 8px;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font: inherit;
   cursor: pointer;
@@ -794,7 +794,7 @@ html[data-theme='dark'] .announcement-notice.error {
 
 .chat-edit-form button.quiet {
   background: transparent;
-  color: #55736b;
+  color: #786844;
 }
 
 .chat-pending-label {
@@ -848,8 +848,8 @@ html[data-theme='dark'] .announcement-notice.error {
 }
 
 .chat-attach-button:hover {
-  background: #e3f4ee;
-  color: #0f766e;
+  background: #f5efdf;
+  color: #80642b;
 }
 
 .chat-attach-button:disabled {
@@ -866,15 +866,15 @@ html[data-theme='dark'] .announcement-notice.error {
   border: 1px solid #dce9e5;
   border-radius: 13px;
   outline: none;
-  background: #fbfdfc;
-  color: #203d36;
+  background: #fffdf8;
+  color: #3f3522;
   font: inherit;
   line-height: 1.55;
 }
 
 .chat-composer-row textarea:focus {
   border-color: #58a696;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+  box-shadow: 0 0 0 3px rgba(128, 100, 43, 0.1);
 }
 
 .chat-send-button {
@@ -887,7 +887,7 @@ html[data-theme='dark'] .announcement-notice.error {
   padding: 0 14px;
   border: 0;
   border-radius: 13px;
-  background: linear-gradient(135deg, #0f766e, #117a70);
+  background: linear-gradient(135deg, #80642b, #6f5725);
   color: #fff;
   font: inherit;
   font-weight: 750;
@@ -896,7 +896,7 @@ html[data-theme='dark'] .announcement-notice.error {
 }
 
 .chat-send-button:not(:disabled):hover {
-  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+  box-shadow: 0 6px 14px rgba(128, 100, 43, 0.22);
   transform: translateY(-1px);
 }
 
@@ -910,7 +910,7 @@ html[data-theme='dark'] .announcement-notice.error {
   justify-content: space-between;
   gap: 10px;
   padding: 0 3px;
-  color: #7a928b;
+  color: #8a7c60;
   font-size: 0.72rem;
 }
 
@@ -943,7 +943,7 @@ html[data-theme='dark'] .announcement-notice.error {
 }
 
 .chat-selected-file small {
-  color: #7a928b;
+  color: #8a7c60;
 }
 
 .chat-selected-file > button {
@@ -965,7 +965,7 @@ html[data-theme='dark'] .announcement-notice.error {
 
 .chat-notice {
   background: #e8f8f1;
-  color: #176657;
+  color: #755d2e;
 }
 
 .chat-loading,
@@ -1002,8 +1002,8 @@ html[data-theme='dark'] .announcement-notice.error {
 .chat-spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid #c8ded7;
-  border-top-color: #0f766e;
+  border: 2px solid #e8dfc9;
+  border-top-color: #80642b;
   border-radius: 50%;
   animation: chat-spin 700ms linear infinite;
 }
@@ -1405,7 +1405,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #2196f3;
+  background-color: var(--primary-color);
   transition: 0.4s;
   z-index: 0;
   overflow: hidden;
@@ -1418,7 +1418,7 @@ body {
   width: 26px;
   left: 4px;
   bottom: 4px;
-  background-color: yellow;
+  background-color: #fff2c6;
   transition: 0.4s;
   border-radius: 50%;
 }
@@ -1428,7 +1428,7 @@ input:checked + .slider {
 }
 
 input:focus + .slider {
-  box-shadow: 0 0 1px #2196f3;
+  box-shadow: 0 0 1px var(--primary-color);
 }
 
 input:checked + .slider .sun-moon {
@@ -1928,7 +1928,7 @@ a {
   left: 0;
   right: 0;
   height: 5px;
-  background: linear-gradient(90deg, #426f63, #c7a65c);
+  background: linear-gradient(90deg, #8c7036, #c7a65c);
 }
 
 .login-footer {
@@ -1981,7 +1981,7 @@ a {
   transform: translateX(50%);
   width: 80px;
   height: 3px;
-  background: linear-gradient(90deg, #426f63, #c7a65c);
+  background: linear-gradient(90deg, #8c7036, #c7a65c);
   border-radius: 999px;
 }
 
@@ -1996,7 +1996,7 @@ a {
 }
 
 .login-institute-header h2 {
-  color: #2c514a;
+  color: #5c4924;
   font-size: clamp(19px, 5vw, 24px);
   line-height: 1.5;
   font-weight: 700;
@@ -2043,7 +2043,7 @@ a {
   padding: 13px 15px;
   border: 1px solid #dce5df;
   border-radius: 12px;
-  background: #f8faf8;
+  background: #fffdf8;
   color: #253b37;
   font-size: 16px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
@@ -2089,7 +2089,7 @@ a {
 .login-button {
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, #426f63, #315d54);
+  background: linear-gradient(135deg, #8c7036, #6e5930);
   color: #fff;
   width: 100%;
   min-height: 54px;
@@ -2148,7 +2148,7 @@ a {
 }
 
 .login-help strong {
-  color: #315d54;
+  color: #6e5930;
 }
 
 .system-notice {
@@ -2636,7 +2636,7 @@ a {
 
 .student-avatar-image {
   object-fit: cover;
-  border: 2px solid var(--border-color, #d7e1dc);
+  border: 2px solid var(--border-color, #e8dfc9);
 }
 
 .student-avatar-placeholder {
@@ -2644,7 +2644,7 @@ a {
   place-items: center;
   background: var(--page-card-alt, #f2f5f3);
   color: var(--page-text-soft, #64736d);
-  border: 2px solid var(--border-color, #d7e1dc);
+  border: 2px solid var(--border-color, #e8dfc9);
   font-size: 40px;
 }
 
@@ -2682,7 +2682,7 @@ a {
   box-sizing: border-box;
   border: 2px solid var(--page-card, #fff);
   border-radius: 50%;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font-weight: 700;
   cursor: pointer;
@@ -2718,7 +2718,7 @@ a {
 }
 
 .student-avatar-file:focus-visible ~ .student-avatar-camera-button {
-  outline: 2px solid var(--primary-color, #236b54);
+  outline: 2px solid var(--primary-color, #80642b);
   outline-offset: 3px;
 }
 
@@ -2912,7 +2912,7 @@ a {
 .student-account-avatar-button,
 .student-account-save {
   border: 0;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
 }
 
@@ -3170,8 +3170,8 @@ a {
 }
 
 .teacher-settings-save {
-  border-color: #0f766e !important;
-  background: #0f766e;
+  border-color: #80642b !important;
+  background: #80642b;
   color: #fff;
 }
 
@@ -3542,7 +3542,7 @@ a {
   padding: 10px 16px;
   border: 0;
   border-radius: 10px;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -3698,7 +3698,7 @@ a {
   min-width: 17px;
   min-height: 17px;
   margin: 0;
-  accent-color: #0f766e;
+  accent-color: #80642b;
 }
 
 .teacher-grade-list-filters {
@@ -3776,7 +3776,7 @@ a {
   gap: 8px;
   padding: 9px 15px;
   border-radius: 9px;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -3877,7 +3877,7 @@ a {
 
 .teacher-grade-edit-button {
   border-color: #99f6e4;
-  color: #0f766e;
+  color: #80642b;
 }
 
 .teacher-grade-cancel-button {
@@ -3905,7 +3905,7 @@ a {
   padding: 9px 15px;
   border: 0;
   border-radius: 9px;
-  background: #0f766e;
+  background: #80642b;
   color: #fff;
   font: inherit;
   font-size: 13px;
@@ -5074,7 +5074,7 @@ html[data-theme='dark'] .teacher-alert-item time {
   flex-wrap: wrap;
   gap: 14px;
   padding: 18px 14px;
-  background: #f8faf8;
+  background: #fffdf8;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   margin-bottom: 18px;
@@ -5106,7 +5106,7 @@ html[data-theme='dark'] .teacher-alert-item time {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 18px;
-  background: #f8faf8;
+  background: #fffdf8;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 18px 16px;
@@ -5163,7 +5163,7 @@ html[data-theme='dark'] .teacher-alert-item time {
 
 .tab-content {
   display: none;
-  background: #f8faf8;
+  background: #fffdf8;
   border: 1px solid var(--border-color);
   border-radius: 0 12px 12px 12px;
   padding: 16px;
@@ -5211,7 +5211,7 @@ html[data-theme='dark'] .teacher-alert-item time {
   align-items: center;
   gap: 9px;
   padding: 10px 12px;
-  border: 1px solid var(--border-color, #d7e1dc);
+  border: 1px solid var(--border-color, #e8dfc9);
   border-radius: 8px;
   background: var(--page-card, #fff);
   color: var(--page-text, #24332e);
@@ -5224,8 +5224,8 @@ html[data-theme='dark'] .teacher-alert-item time {
 }
 
 .student-skill-option.selected {
-  border-color: var(--primary-color, #236b54);
-  background: color-mix(in srgb, var(--primary-color, #236b54) 9%, white);
+  border-color: var(--primary-color, #80642b);
+  background: color-mix(in srgb, var(--primary-color, #80642b) 9%, white);
 }
 
 .student-skill-check {
@@ -5260,7 +5260,7 @@ html[data-theme='dark'] .teacher-alert-item time {
   min-height: 44px;
   box-sizing: border-box;
   padding: 9px 11px;
-  border: 1px solid var(--border-color, #d7e1dc);
+  border: 1px solid var(--border-color, #e8dfc9);
   border-radius: 8px;
   background: var(--page-card, #fff);
   color: var(--page-text, #24332e);
@@ -5277,9 +5277,9 @@ html[data-theme='dark'] .teacher-alert-item time {
 .student-skills-cancel {
   min-height: 42px;
   padding: 9px 15px;
-  border: 1px solid var(--primary-color, #236b54);
+  border: 1px solid var(--primary-color, #80642b);
   border-radius: 8px;
-  background: var(--primary-color, #236b54);
+  background: var(--primary-color, #80642b);
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -5289,7 +5289,7 @@ html[data-theme='dark'] .teacher-alert-item time {
 .student-skills-edit,
 .student-skills-cancel {
   background: transparent;
-  color: var(--primary-color, #236b54);
+  color: var(--primary-color, #80642b);
 }
 
 .student-skills-save:disabled {
@@ -5518,7 +5518,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 }
 
 .status-card {
-  background: #f8faf8;
+  background: #fffdf8;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 22px 16px;
@@ -5575,7 +5575,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .attendance-box {
   margin-top: 20px;
-  background: #f8faf8;
+  background: #fffdf8;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 16px;
@@ -5584,7 +5584,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .register-panel,
 .students-table-panel {
   margin-top: 22px;
-  background: #f8faf8;
+  background: #fffdf8;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 18px 16px;
@@ -5722,13 +5722,13 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 }
 
 .feature-panel-heading h1 {
-  color: #294e47;
+  color: #514326;
   font-size: clamp(1.45rem, 4vw, 2.1rem);
 }
 
 .feature-panel-heading p {
   margin-top: 8px;
-  color: #687872;
+  color: #82775f;
   font-size: 0.95rem;
 }
 
@@ -5749,7 +5749,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   border: 1px solid #d8e5df;
   border-radius: 16px;
   background: #fff;
-  color: #294e47;
+  color: #514326;
   text-align: right;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -5773,7 +5773,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  background: #e8f2ed;
+  background: #f7f2e4;
   color: #3f7868;
   font-size: 1.35rem;
   font-weight: 800;
@@ -5805,7 +5805,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   margin: 22px auto 0;
   padding: clamp(18px, 4vw, 32px);
   border-radius: 20px;
-  background: #f9fbfa;
+  background: #fffdf8;
   box-shadow: 0 20px 50px rgba(47, 63, 58, 0.12);
 }
 
@@ -5821,12 +5821,12 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .admin-dashboard-heading h1,
 .admin-student-detail h2,
 .admin-table-section h2 {
-  color: #294e47;
+  color: #514326;
 }
 
 .admin-dashboard-heading p {
   margin-top: 6px;
-  color: #687872;
+  color: #82775f;
 }
 
 .admin-filter-grid {
@@ -5834,7 +5834,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   grid-template-columns: 2fr repeat(3, 1fr);
   gap: 12px;
   padding: 16px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
@@ -5848,11 +5848,11 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .admin-student-picker select {
   width: 100%;
   min-height: 46px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 10px 12px;
-  background: #fbfdfc;
-  color: #294e47;
+  background: #fffdf8;
+  color: #514326;
 }
 
 .admin-view-tabs {
@@ -5867,7 +5867,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .admin-record-item > button {
   min-height: 38px;
   padding: 8px 12px;
-  border: 1px solid #cfe0d8;
+  border: 1px solid #e8dfc9;
   border-radius: 9px;
   background: #fff;
   color: #38695d;
@@ -5881,7 +5881,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .admin-view-tabs button:hover,
 .admin-record-actions button:hover,
 .admin-record-item > button:hover {
-  background: #e8f2ed;
+  background: #f7f2e4;
   box-shadow: 0 5px 12px rgba(55, 106, 92, 0.1);
   transform: translateY(-1px);
 }
@@ -5895,13 +5895,13 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 }
 
 .admin-stats-row strong {
-  color: #315d54;
+  color: #6e5930;
 }
 
 .admin-supervisor-section {
   margin: 18px 0;
   padding: 16px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
@@ -5915,7 +5915,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 }
 
 .admin-section-heading h2 {
-  color: #294e47;
+  color: #514326;
   font-size: 1.1rem;
 }
 
@@ -5926,7 +5926,8 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .admin-supervisor-list {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
 }
 
 .admin-supervisor-item {
@@ -5934,14 +5935,16 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 10px 12px;
+  min-height: 82px;
+  padding: 14px;
   border: 1px solid #e0ebe6;
-  border-radius: 10px;
-  background: #fbfdfc;
+  border-radius: 14px;
+  background: #fffdf8;
+  box-shadow: 0 8px 18px rgba(54, 90, 78, 0.06);
 }
 
 .admin-supervisor-item strong {
-  color: #294e47;
+  color: #514326;
 }
 
 .admin-supervisor-item span {
@@ -5963,19 +5966,24 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .admin-supervisor-form {
   display: grid;
-  grid-template-columns: 1.2fr 1.2fr 0.7fr auto auto;
-  gap: 10px;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(150px, 0.7fr) auto;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid #e8dfc9;
+  border-radius: 16px;
+  background: #fff;
 }
 
 .admin-supervisor-form input,
 .admin-supervisor-form select {
   min-height: 46px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 10px 12px;
-  background: #fbfdfc;
-  color: #294e47;
+  background: #fffdf8;
+  color: #514326;
   font-family: inherit;
 }
 
@@ -5986,24 +5994,24 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   gap: 12px 16px;
   max-width: 720px;
   padding: 18px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
 
 .supervisor-profile-form label {
-  color: #315d54;
+  color: #6e5930;
   font-weight: 700;
 }
 
 .supervisor-profile-form input {
   width: 100%;
   min-height: 46px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 10px 12px;
-  background: #fbfdfc;
-  color: #294e47;
+  background: #fffdf8;
+  color: #514326;
   font-family: inherit;
 }
 
@@ -6035,7 +6043,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 }
 
 .admin-student-picker label {
-  color: #315d54;
+  color: #6e5930;
   font-weight: 800;
 }
 
@@ -6043,7 +6051,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .admin-table-section {
   margin-top: 18px;
   padding: 18px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
@@ -6074,7 +6082,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   padding: 12px;
   border: 1px solid #e0ebe6;
   border-radius: 12px;
-  background: #fbfdfc;
+  background: #fffdf8;
   color: #64746e;
   font-size: 0.88rem;
 }
@@ -6092,7 +6100,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 }
 
 .admin-record-item strong {
-  color: #294e47;
+  color: #514326;
 }
 
 .student-management-panel {
@@ -6115,13 +6123,13 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .student-management-header h1 {
   margin: 0;
-  color: #294e47;
+  color: #514326;
   font-size: clamp(1.6rem, 4vw, 2.2rem);
 }
 
 .student-management-header p {
   margin-top: 6px;
-  color: #687872;
+  color: #82775f;
 }
 
 .student-management-toolbar {
@@ -6129,7 +6137,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   grid-template-columns: repeat(4, minmax(180px, 1fr));
   gap: 12px;
   padding: 16px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
@@ -6145,11 +6153,11 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .student-form-grid textarea {
   width: 100%;
   min-height: 46px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 10px 12px;
-  background: #fbfdfc;
-  color: #294e47;
+  background: #fffdf8;
+  color: #514326;
   font-family: inherit;
 }
 
@@ -6170,7 +6178,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   grid-template-columns: repeat(4, minmax(180px, 1fr));
   gap: 12px;
   padding: 16px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
@@ -6208,7 +6216,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 18px rgba(54, 90, 78, 0.06);
@@ -6238,7 +6246,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   flex: 0 0 120px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 50%;
 }
 
@@ -6284,7 +6292,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   min-height: 28px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: #e8f2ed;
+  background: #f7f2e4;
   color: #346857;
   font-weight: 800;
   font-size: 0.75rem;
@@ -6334,7 +6342,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .student-message-modal {
   width: min(560px, 100%);
   padding: 22px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
@@ -6348,7 +6356,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .student-file-modal > h3 {
   margin: 0 0 12px;
-  color: #294e47;
+  color: #514326;
 }
 
 .student-file-grades-list {
@@ -6358,14 +6366,14 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .student-file-subject-group {
   padding: 12px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 12px;
-  background: #f8fbf9;
+  background: #fffdf8;
 }
 
 .student-file-subject-group h4 {
   margin: 0 0 8px;
-  color: #294e47;
+  color: #514326;
 }
 
 .student-file-subject-components {
@@ -6376,12 +6384,12 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   display: grid;
   gap: 5px;
   padding: 10px 0;
-  border-top: 1px solid #dce9e3;
+  border-top: 1px solid #e8dfc9;
   color: #52665e;
 }
 
 .student-file-grade-row strong {
-  color: #294e47;
+  color: #514326;
 }
 
 .student-photo-modal-backdrop {
@@ -6427,16 +6435,16 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .student-message-modal h2 {
   margin: 4px 0 0;
-  color: #294e47;
+  color: #514326;
   font-size: 1.2rem;
 }
 
 .student-message-close {
   width: 32px;
   height: 32px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 8px;
-  background: #f8fbf9;
+  background: #fffdf8;
   color: #52665e;
   font-size: 22px;
   line-height: 1;
@@ -6454,10 +6462,10 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   width: 100%;
   min-height: 140px;
   resize: vertical;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 12px;
-  color: #294e47;
+  color: #514326;
   font-family: inherit;
   line-height: 1.8;
 }
@@ -6471,9 +6479,9 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .empty-state {
   padding: 18px;
-  border: 1px dashed #cfe0d8;
+  border: 1px dashed #e8dfc9;
   border-radius: 12px;
-  background: #f9fbfa;
+  background: #fffdf8;
   color: #5f716d;
   text-align: center;
 }
@@ -6938,7 +6946,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .attendance-qr-scanner-dialog {
   width: min(560px, 100%);
   padding: 18px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
@@ -6954,23 +6962,23 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .attendance-qr-scanner-heading h2 {
   margin: 0;
-  color: #294e47;
+  color: #514326;
   font-size: 18px;
 }
 
 .attendance-qr-scanner-heading p {
   margin: 5px 0 0;
-  color: #687872;
+  color: #82775f;
   font-size: 13px;
 }
 
 .attendance-qr-scanner-close {
   min-height: 36px;
   padding: 6px 10px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 7px;
   background: #fff;
-  color: #294e47;
+  color: #514326;
   font: inherit;
   cursor: pointer;
 }
@@ -6980,7 +6988,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   width: 100%;
   max-height: 58dvh;
   aspect-ratio: 4 / 3;
-  border: 3px solid #dce9e3;
+  border: 3px solid #e8dfc9;
   border-radius: 10px;
   background: #101816;
   object-fit: cover;
@@ -7755,7 +7763,7 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   overflow: hidden;
   border: 1px solid #e2e8e0;
   border-radius: 50%;
-  background: #f8faf8;
+  background: #fffdf8;
   color: #6b7280;
 }
 
@@ -8174,7 +8182,7 @@ html[data-theme='dark'] .login-card .login-help {
   position: absolute;
   inset: -6px;
   border-radius: inherit;
-  background: radial-gradient(circle at center, rgba(15, 118, 110, 0.22), transparent 65%);
+  background: radial-gradient(circle at center, rgba(128, 100, 43, 0.22), transparent 65%);
   opacity: 0;
   animation: loginHalo 0.7s ease-out 0.1s forwards;
   pointer-events: none;
@@ -8217,12 +8225,12 @@ html[data-theme='dark'] .login-card .login-help {
 }
 
 .student-shell {
-  --student-forest: #155e52;
-  --student-forest-deep: #103f38;
+  --student-forest: #735b28;
+  --student-forest-deep: #4c3e22;
   --student-gold: #b19d62;
   background:
     radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--primary-color) 11%, transparent), transparent 34rem),
-    radial-gradient(ellipse at 88% 54%, rgba(15, 118, 110, 0.07), transparent 38rem),
+    radial-gradient(ellipse at 88% 54%, rgba(128, 100, 43, 0.07), transparent 38rem),
     var(--page-bg);
 }
 
@@ -8487,7 +8495,7 @@ html[data-theme='dark'] .login-card .login-help {
 }
 
 .student-dashboard-container .tab.active {
-  background: linear-gradient(125deg, var(--student-forest), #1b7868);
+  background: linear-gradient(125deg, var(--student-forest), #80642b);
   color: #fff;
   box-shadow: 0 7px 16px rgba(16, 63, 56, 0.2);
 }
@@ -8503,7 +8511,7 @@ html[data-theme='dark'] .login-card .login-help {
 
 .student-footer-actions .logout-button {
   border: 1px solid color-mix(in srgb, var(--student-forest) 20%, var(--page-border));
-  background: linear-gradient(125deg, var(--student-forest), #1b7868);
+  background: linear-gradient(125deg, var(--student-forest), #80642b);
   color: #fff;
   box-shadow: 0 10px 22px rgba(16, 63, 56, 0.2);
 }
@@ -8520,7 +8528,7 @@ html[data-theme='dark'] .student-dashboard-container .tab:hover:not(.active) {
 }
 
 html[data-theme='dark'] .student-dashboard-container .tab.active {
-  background: linear-gradient(125deg, #155e52, #1b7868) !important;
+  background: linear-gradient(125deg, #735b28, #80642b) !important;
   color: #fff !important;
 }
 
@@ -8624,6 +8632,519 @@ html[data-theme='dark'] .student-class-manager select {
   }
 }
 
+/* Unified professional portal design */
+:root {
+  --portal-bg: #fffdf8;
+  --portal-surface: rgba(255, 255, 255, 0.96);
+  --portal-surface-soft: #fffdf8;
+  --portal-text: #3d3422;
+  --portal-muted: #786f5e;
+  --portal-border: #e8dfc9;
+  --portal-primary: #80642b;
+  --portal-primary-deep: #5c4924;
+  --portal-accent: #b69a59;
+  --portal-shadow: 0 18px 46px rgba(91, 70, 31, 0.12);
+  --page-bg: radial-gradient(circle at 100% 0%, rgba(182, 154, 89, 0.1), transparent 28rem), linear-gradient(145deg, #ffffff 0%, #fbf8ef 100%);
+  --page-text: var(--portal-text);
+  --page-text-muted: var(--portal-muted);
+  --page-text-soft: #5e5543;
+  --page-border: var(--portal-border);
+  --page-card: var(--portal-surface);
+  --page-card-alt: var(--portal-surface-soft);
+  --page-surface: var(--portal-surface);
+  --page-surface-strong: #ffffff;
+  --page-shadow: rgba(91, 70, 31, 0.12);
+  --primary-color: var(--portal-primary);
+  --secondary-color: var(--portal-primary-deep);
+  --accent-color: var(--portal-accent);
+  --student-forest: var(--portal-primary);
+  --student-forest-deep: var(--portal-primary-deep);
+  --student-gold: var(--portal-accent);
+}
+
+body {
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  font-family: var(--font-cairo), Tahoma, 'Segoe UI', Arial, sans-serif;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid rgba(128, 100, 43, 0.20);
+  outline-offset: 2px;
+}
+
+.theme-toggle-wrap {
+  top: 14px;
+  left: 14px;
+  filter: drop-shadow(0 8px 16px rgba(91, 70, 31, 0.16));
+}
+
+.switch {
+  width: 54px;
+  height: 30px;
+}
+
+.sun-moon {
+  width: 22px;
+  height: 22px;
+  bottom: 4px;
+}
+
+.action-button,
+.mini-btn,
+.teacher-portal-header button,
+.teacher-sidebar-tab,
+.login-button,
+.password-reset-action,
+.chat-send-button,
+.chat-attach-button {
+  border-radius: 11px;
+  font-weight: 800;
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.action-button.primary,
+.action-button:not(.warning):not(.danger),
+.login-button,
+.password-reset-action,
+.chat-send-button {
+  border: 0;
+  background: linear-gradient(135deg, var(--portal-primary), var(--portal-primary-deep));
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(128, 100, 43, 0.17);
+}
+
+.action-button.warning {
+  background: linear-gradient(135deg, #b88a3c, #98702d);
+  box-shadow: 0 8px 18px rgba(152, 112, 45, 0.15);
+}
+
+.action-button.danger,
+.mini-btn.danger {
+  background: linear-gradient(135deg, #c84b4b, #9d3838);
+  box-shadow: 0 8px 18px rgba(157, 56, 56, 0.14);
+}
+
+.action-button:hover,
+.mini-btn:hover,
+.login-button:hover,
+.password-reset-action:hover,
+.chat-send-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(128, 100, 43, 0.20);
+}
+
+input,
+select,
+textarea {
+  border-radius: 11px !important;
+}
+
+.attendance-shell,
+.teacher-portal,
+.student-shell {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(182, 154, 89, 0.09), transparent 30rem),
+    radial-gradient(circle at 0% 100%, rgba(176, 138, 69, 0.07), transparent 28rem),
+    var(--page-bg) !important;
+}
+
+.login-card,
+.panel,
+.supervisor-feature-panel,
+.admin-dashboard-panel,
+.student-management-panel,
+.teacher-login-card,
+.teacher-workspace,
+.teacher-settings-panel,
+.teacher-portal-header {
+  border: 1px solid var(--page-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--portal-shadow) !important;
+}
+
+.login-card,
+.panel,
+.supervisor-feature-panel,
+.admin-dashboard-panel,
+.student-management-panel,
+.teacher-login-card,
+.teacher-settings-panel {
+  background: var(--portal-surface) !important;
+  backdrop-filter: blur(14px);
+}
+
+.login-card::before {
+  height: 4px;
+  background: linear-gradient(90deg, var(--portal-primary), var(--portal-accent));
+}
+
+.login-institute-header,
+.attendance-header,
+.teacher-portal-header {
+  border-bottom: 0;
+}
+
+.attendance-shell {
+  min-height: 100vh;
+  padding: 18px 16px 40px;
+}
+
+.attendance-page {
+  width: min(1180px, 100%);
+  padding: 0;
+}
+
+.attendance-topbar {
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--page-border);
+  border-radius: 16px;
+  background: var(--portal-surface);
+  box-shadow: 0 10px 28px rgba(91, 70, 31, 0.08);
+}
+
+.attendance-topbar .back-link,
+.attendance-topbar .attendance-entry-links,
+.attendance-topbar .back-link + * {
+  min-height: 40px;
+}
+
+.attendance-topbar .back-link,
+.attendance-topbar > .attendance-entry-links > a,
+.attendance-topbar > button {
+  border: 1px solid var(--page-border) !important;
+  border-radius: 10px !important;
+  background: var(--page-card-alt) !important;
+  color: var(--portal-primary) !important;
+  box-shadow: none !important;
+  padding: 9px 13px !important;
+}
+
+.attendance-topbar .supervisor-identity-badge {
+  margin: 0 !important;
+  border: 1px solid var(--page-border) !important;
+  border-radius: 11px !important;
+  background: var(--page-card-alt) !important;
+  color: var(--page-text) !important;
+  box-shadow: none !important;
+}
+
+.attendance-header {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.38);
+  border-radius: 20px 20px 0 0 !important;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255,255,255,.16), transparent 18rem),
+    linear-gradient(125deg, var(--portal-primary-deep), var(--portal-primary));
+  box-shadow: 0 14px 32px rgba(128, 100, 43, 0.16) !important;
+}
+
+.attendance-header-inner {
+  min-height: 106px;
+}
+
+.attendance-logo {
+  width: 78px;
+  height: 78px;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 18px;
+  background: rgba(255,255,255,.96);
+  padding: 7px;
+  box-shadow: 0 10px 22px rgba(10, 49, 41, 0.18);
+}
+
+.attendance-title {
+  border: 0;
+  border-bottom: 1px solid var(--page-border);
+  background: var(--portal-surface);
+  color: var(--portal-primary);
+  box-shadow: none;
+  text-align: right;
+  padding: 17px 22px;
+}
+
+.panel {
+  border-radius: 0 0 20px 20px !important;
+  border-top: 0 !important;
+  box-shadow: 0 18px 42px rgba(91, 70, 31, 0.10) !important;
+}
+
+.panel-header {
+  border-bottom: 1px solid var(--page-border);
+  color: var(--portal-primary);
+  padding-bottom: 14px;
+}
+
+.field-group label,
+.student-management-toolbar label,
+.degree4-field > span,
+.teacher-account-card label,
+.supervisor-profile-form label {
+  color: var(--page-text-soft);
+}
+
+.field-group input,
+.field-group select,
+.field-group textarea,
+.admin-supervisor-form input,
+.admin-supervisor-form select,
+.student-management-toolbar input,
+.student-management-toolbar select,
+.student-form-grid input,
+.student-form-grid select,
+.student-form-grid textarea,
+.supervisor-profile-form input,
+.audit-log-filters input,
+.audit-log-filters select {
+  border: 1px solid var(--page-border) !important;
+  background: var(--page-surface-strong) !important;
+  color: var(--page-text) !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.field-group input:focus,
+.field-group select:focus,
+.field-group textarea:focus,
+.admin-supervisor-form input:focus,
+.admin-supervisor-form select:focus,
+.student-management-toolbar input:focus,
+.student-management-toolbar select:focus,
+.student-form-grid input:focus,
+.student-form-grid select:focus,
+.student-form-grid textarea:focus,
+.supervisor-profile-form input:focus {
+  border-color: rgba(128, 100, 43, 0.70) !important;
+  box-shadow: 0 0 0 4px rgba(128, 100, 43, 0.09) !important;
+  outline: none;
+}
+
+.supervisor-feature-panel {
+  max-width: 1120px;
+  border-radius: 24px !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.98), rgba(246,249,248,.98)) !important;
+}
+
+.feature-panel-heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--page-border);
+}
+
+.feature-panel-kicker {
+  color: var(--portal-accent);
+}
+
+.supervisor-feature-grid {
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.supervisor-feature-card {
+  min-height: 112px;
+  border: 1px solid var(--page-border);
+  border-radius: 16px;
+  background: var(--page-surface-strong);
+  color: var(--page-text);
+  box-shadow: 0 8px 20px rgba(91, 70, 31, 0.06);
+}
+
+.supervisor-feature-card:hover,
+.supervisor-feature-card:focus-visible {
+  border-color: rgba(128, 100, 43, 0.40);
+  box-shadow: 0 14px 28px rgba(91, 70, 31, 0.12);
+}
+
+.feature-icon {
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(128, 100, 43, 0.10);
+  border-radius: 14px;
+  background: rgba(128, 100, 43, 0.08);
+  color: var(--portal-primary);
+}
+
+.student-management-card,
+.admin-supervisor-item,
+.admin-record-item,
+.degree4-account-card,
+.teacher-account-card,
+.student-file-subject-group {
+  border: 1px solid var(--page-border) !important;
+  border-radius: 16px !important;
+  background: var(--page-surface-strong) !important;
+  box-shadow: 0 8px 22px rgba(91, 70, 31, 0.07) !important;
+}
+
+.student-management-toolbar,
+.student-form-grid,
+.admin-supervisor-form,
+.admin-filter-grid,
+.supervisor-profile-form,
+.teacher-account-toolbar,
+.degree4-student-form,
+.degree4-account-card,
+.audit-log-filters {
+  border: 1px solid var(--page-border) !important;
+  background: var(--page-card-alt) !important;
+  box-shadow: none !important;
+}
+
+.notice-box,
+.loading-box,
+.teacher-portal-notice,
+.form-success,
+.form-error {
+  border-radius: 12px;
+  line-height: 1.8;
+}
+
+.notice-box {
+  border: 1px solid rgba(128, 100, 43, 0.18);
+  background: rgba(128, 100, 43, 0.08);
+  color: var(--portal-primary-deep);
+}
+
+html[data-theme='dark'] {
+  --portal-bg: #111716;
+  --portal-surface: rgba(25, 34, 32, 0.96);
+  --portal-surface-soft: #1c2926;
+  --portal-text: #edf5f2;
+  --portal-muted: #a9bbb5;
+  --portal-border: #30423d;
+  --portal-primary: #d9c275;
+  --portal-primary-deep: #8c7036;
+  --portal-accent: #c1a66a;
+  --portal-shadow: 0 18px 46px rgba(0, 0, 0, 0.28);
+  --page-bg: radial-gradient(circle at 100% 0%, rgba(193, 166, 106, 0.1), transparent 30rem), linear-gradient(145deg, #101514 0%, #17201e 100%);
+  --page-surface: var(--portal-surface);
+  --page-surface-strong: #1a2522;
+  --page-card: var(--portal-surface);
+  --page-card-alt: var(--portal-surface-soft);
+  --page-text: var(--portal-text);
+  --page-text-muted: var(--portal-muted);
+  --page-text-soft: #b7c8c2;
+  --page-border: var(--portal-border);
+}
+
+html[data-theme='dark'] .login-card,
+html[data-theme='dark'] .panel,
+html[data-theme='dark'] .supervisor-feature-panel,
+html[data-theme='dark'] .admin-dashboard-panel,
+html[data-theme='dark'] .student-management-panel,
+html[data-theme='dark'] .teacher-login-card,
+html[data-theme='dark'] .teacher-settings-panel,
+html[data-theme='dark'] .attendance-topbar,
+html[data-theme='dark'] .attendance-title {
+  background: var(--portal-surface) !important;
+  color: var(--portal-text);
+}
+
+html[data-theme='dark'] .supervisor-feature-card,
+html[data-theme='dark'] .student-management-card,
+html[data-theme='dark'] .admin-supervisor-item,
+html[data-theme='dark'] .admin-record-item,
+html[data-theme='dark'] .degree4-account-card,
+html[data-theme='dark'] .teacher-account-card,
+html[data-theme='dark'] .student-file-subject-group {
+  background: var(--page-surface-strong) !important;
+  color: var(--page-text);
+}
+
+@media (max-width: 760px) {
+  .theme-toggle-wrap {
+    top: 10px;
+    left: 10px;
+  }
+
+  .attendance-shell {
+    padding: 10px 8px 28px;
+  }
+
+  .attendance-topbar {
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .attendance-topbar .attendance-entry-links {
+    width: 100%;
+  }
+
+  .attendance-topbar .attendance-entry-links a,
+  .attendance-topbar .back-link,
+  .attendance-topbar > button {
+    width: 100%;
+  }
+
+  .attendance-topbar .supervisor-identity-badge {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .attendance-header-inner {
+    align-items: flex-start;
+    min-height: 96px;
+  }
+
+  .attendance-logo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .attendance-header h1 {
+    font-size: 1.22rem;
+  }
+
+  .attendance-header p {
+    font-size: 0.82rem;
+  }
+
+  .attendance-title {
+    text-align: center;
+  }
+
+  .panel,
+  .supervisor-feature-panel,
+  .admin-dashboard-panel,
+  .student-management-panel,
+  .teacher-login-card,
+  .teacher-settings-panel {
+    border-radius: 16px !important;
+  }
+
+  .supervisor-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .supervisor-feature-card {
+    min-height: 96px;
+  }
+}
+
 .student-chat {
   border-color: color-mix(in srgb, var(--student-gold, #b19d62) 35%, var(--page-border));
   background: var(--page-card);
@@ -8634,7 +9155,7 @@ html[data-theme='dark'] .student-class-manager select {
   position: relative;
   background:
     radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.13), transparent 16rem),
-    linear-gradient(115deg, #103f38, #155e52);
+    linear-gradient(115deg, #4c3e22, #735b28);
 }
 
 .student-chat-header::after {
@@ -8663,28 +9184,28 @@ html[data-theme='dark'] .student-class-manager select {
 .student-chat-body {
   background:
     radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--student-gold, #b19d62) 10%, transparent), transparent 25rem),
-    color-mix(in srgb, var(--student-forest, #155e52) 4%, var(--page-card));
+    color-mix(in srgb, var(--student-forest, #735b28) 4%, var(--page-card));
 }
 
 .student-chat-messages {
-  scrollbar-color: color-mix(in srgb, var(--student-forest, #155e52) 28%, var(--page-border)) transparent;
+  scrollbar-color: color-mix(in srgb, var(--student-forest, #735b28) 28%, var(--page-border)) transparent;
 }
 
 .chat-avatar {
   background: color-mix(in srgb, var(--student-gold, #b19d62) 17%, var(--page-card));
-  color: var(--student-forest, #155e52);
+  color: var(--student-forest, #735b28);
 }
 
 .chat-bubble {
-  border-color: color-mix(in srgb, var(--student-forest, #155e52) 13%, var(--page-border));
+  border-color: color-mix(in srgb, var(--student-forest, #735b28) 13%, var(--page-border));
   background: var(--page-card);
   box-shadow: 0 5px 15px rgba(16, 63, 56, 0.06);
 }
 
 .chat-bubble.own {
-  border-color: color-mix(in srgb, var(--student-forest, #155e52) 27%, var(--page-border));
+  border-color: color-mix(in srgb, var(--student-forest, #735b28) 27%, var(--page-border));
   background: linear-gradient(145deg,
-    color-mix(in srgb, var(--student-forest, #155e52) 11%, var(--page-card)),
+    color-mix(in srgb, var(--student-forest, #735b28) 11%, var(--page-card)),
     color-mix(in srgb, var(--student-gold, #b19d62) 9%, var(--page-card)));
 }
 
@@ -8695,7 +9216,7 @@ html[data-theme='dark'] .student-class-manager select {
 }
 
 .chat-message-meta strong {
-  color: var(--student-forest, #155e52);
+  color: var(--student-forest, #735b28);
 }
 
 .chat-message-text {
@@ -8709,28 +9230,28 @@ html[data-theme='dark'] .student-class-manager select {
 
 .chat-attach-button {
   border-color: var(--page-border);
-  background: color-mix(in srgb, var(--student-forest, #155e52) 6%, var(--page-card));
-  color: var(--student-forest, #155e52);
+  background: color-mix(in srgb, var(--student-forest, #735b28) 6%, var(--page-card));
+  color: var(--student-forest, #735b28);
 }
 
 .chat-attach-button:hover {
-  background: color-mix(in srgb, var(--student-forest, #155e52) 13%, var(--page-card));
-  color: var(--student-forest-deep, #103f38);
+  background: color-mix(in srgb, var(--student-forest, #735b28) 13%, var(--page-card));
+  color: var(--student-forest-deep, #4c3e22);
 }
 
 .chat-composer-row textarea {
   border-color: var(--page-border);
-  background: color-mix(in srgb, var(--student-forest, #155e52) 3%, var(--page-card));
+  background: color-mix(in srgb, var(--student-forest, #735b28) 3%, var(--page-card));
   color: var(--page-text);
 }
 
 .chat-composer-row textarea:focus {
-  border-color: var(--student-forest, #155e52);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--student-forest, #155e52) 13%, transparent);
+  border-color: var(--student-forest, #735b28);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--student-forest, #735b28) 13%, transparent);
 }
 
 .chat-send-button {
-  background: linear-gradient(135deg, var(--student-forest, #155e52), #1b7868);
+  background: linear-gradient(135deg, var(--student-forest, #735b28), #80642b);
 }
 
 .supervisor-chat-year-controls {
@@ -8887,7 +9408,7 @@ html[data-theme='dark'] .student-class-manager select {
 }
 
 .supervisor-chat-message > header strong {
-  color: var(--student-forest, #155e52);
+  color: var(--student-forest, #735b28);
 }
 
 .supervisor-chat-message > header span,
@@ -8913,7 +9434,7 @@ html[data-theme='dark'] .student-class-manager select {
   padding: 8px 11px;
   border: 1px solid var(--page-border);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--student-forest, #155e52) 7%, var(--page-card));
+  background: color-mix(in srgb, var(--student-forest, #735b28) 7%, var(--page-card));
   color: var(--page-text);
   font: inherit;
   font-size: 13px;
@@ -9824,7 +10345,7 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
 
 .degree4-support-panel {
   direction: rtl;
-  background: linear-gradient(160deg, #f8fbf9, #eef5f1);
+  background: linear-gradient(160deg, #fffdf8, #eef5f1);
 }
 
 .degree4-support-panel .admin-dashboard-heading {
@@ -9852,14 +10373,14 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
 .degree4-form-section {
   margin: 0;
   padding: clamp(16px, 3vw, 24px);
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
 }
 
 .degree4-form-section h2 {
   margin: 0 0 18px;
-  color: #294e47;
+  color: #514326;
   font-size: 1.15rem;
 }
 
@@ -9874,7 +10395,7 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
   align-content: start;
   gap: 7px;
   min-width: 0;
-  color: #315d54;
+  color: #6e5930;
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -9895,11 +10416,11 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 10px 12px;
-  background: #fbfdfc;
-  color: #294e47;
+  background: #fffdf8;
+  color: #514326;
   font: inherit;
 }
 
@@ -9939,7 +10460,7 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
 
 .degree4-form-footer p {
   margin: 0;
-  color: #687872;
+  color: #82775f;
   font-size: 0.88rem;
 }
 
@@ -9997,7 +10518,7 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
 .degree4-search-form input {
   min-width: 0;
   min-height: 44px;
-  border: 1px solid #d6e3dd;
+  border: 1px solid #eee8d7;
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -10088,7 +10609,7 @@ html[data-theme='dark'] .student-chat-notification-item:hover {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 16px;
   padding: 18px;
-  border: 1px solid #dce9e3;
+  border: 1px solid #e8dfc9;
   border-radius: 14px;
   background: #fff;
 }
@@ -10185,7 +10706,7 @@ html[data-theme='dark'] .degree4-ticket-form textarea {
 }
 
 .student-portal-navigation-heading > div:first-child > span {
-  color: var(--student-forest, #0f766e);
+  color: var(--student-forest, #80642b);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -10218,7 +10739,7 @@ html[data-theme='dark'] .degree4-ticket-form textarea {
 }
 
 .student-portal-current-section strong {
-  color: var(--student-forest, #0f766e);
+  color: var(--student-forest, #80642b);
   font-size: 0.95rem;
 }
 
@@ -10246,13 +10767,13 @@ html[data-theme='dark'] .degree4-ticket-form textarea {
 }
 
 .student-portal-section-card:hover {
-  border-color: color-mix(in srgb, var(--student-forest, #0f766e) 42%, var(--page-border));
+  border-color: color-mix(in srgb, var(--student-forest, #80642b) 42%, var(--page-border));
   transform: translateY(-2px);
 }
 
 .student-portal-section-card.active {
-  border-color: var(--student-forest, #0f766e);
-  background: linear-gradient(135deg, var(--student-forest, #0f766e), #1b7868);
+  border-color: var(--student-forest, #80642b);
+  background: linear-gradient(135deg, var(--student-forest, #80642b), #80642b);
   color: #fff;
   box-shadow: 0 8px 18px rgba(16, 63, 56, 0.2);
 }
@@ -10268,8 +10789,8 @@ html[data-theme='dark'] .degree4-ticket-form textarea {
 .student-portal-section-number {
   width: 35px;
   height: 35px;
-  background: color-mix(in srgb, var(--student-forest, #0f766e) 10%, var(--page-card));
-  color: var(--student-forest, #0f766e);
+  background: color-mix(in srgb, var(--student-forest, #80642b) 10%, var(--page-card));
+  color: var(--student-forest, #80642b);
   font-size: 0.78rem;
 }
 
@@ -10342,18 +10863,18 @@ html[data-theme='dark'] .degree4-ticket-form textarea {
 }
 
 .student-portal-service-button:hover {
-  border-color: color-mix(in srgb, var(--student-forest, #0f766e) 42%, var(--page-border));
-  color: var(--student-forest, #0f766e);
+  border-color: color-mix(in srgb, var(--student-forest, #80642b) 42%, var(--page-border));
+  color: var(--student-forest, #80642b);
 }
 
 .student-portal-service-button.active {
-  border-color: var(--student-forest, #0f766e);
-  background: color-mix(in srgb, var(--student-forest, #0f766e) 10%, var(--page-card));
-  color: var(--student-forest, #0f766e);
+  border-color: var(--student-forest, #80642b);
+  background: color-mix(in srgb, var(--student-forest, #80642b) 10%, var(--page-card));
+  color: var(--student-forest, #80642b);
 }
 
 .student-portal-navigation button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--student-forest, #0f766e) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--student-forest, #80642b) 35%, transparent);
   outline-offset: 2px;
 }
 
@@ -10414,4 +10935,105 @@ html[data-theme='dark'] .degree4-ticket-form textarea {
   .student-portal-service-button {
     transition: none;
   }
+}
+
+.login-shell {
+  background-image:
+    linear-gradient(rgba(37, 29, 15, 0.2), rgba(37, 29, 15, 0.25)),
+    url('/building.jpg');
+}
+
+.login-card {
+  border-color: color-mix(in srgb, var(--primary-color) 45%, #ffffff);
+  background: rgba(255, 255, 255, 0.68) !important;
+  box-shadow: 0 20px 50px rgba(77, 59, 24, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+.login-card::before,
+.login-institute-header::after,
+.login-title::after {
+  background: linear-gradient(90deg, var(--secondary-color), var(--primary-color), var(--accent-color));
+}
+
+.login-institute-header {
+  border-color: color-mix(in srgb, var(--primary-color) 24%, #ffffff);
+}
+
+.login-institute-header h2,
+.login-title {
+  color: #4b3b1e;
+}
+
+.login-institute-header h3 {
+  color: var(--secondary-color);
+}
+
+.login-help {
+  border-color: color-mix(in srgb, var(--primary-color) 32%, #ffffff);
+  background: rgba(255, 253, 248, 0.68);
+}
+
+.login-form input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
+}
+
+.admin-link {
+  border-color: color-mix(in srgb, var(--primary-color) 42%, #ffffff);
+  color: var(--secondary-color);
+}
+
+.slider {
+  background-color: var(--primary-color);
+}
+
+.sun-moon {
+  background-color: #fff2c6;
+}
+
+input:focus + .slider {
+  box-shadow: 0 0 1px var(--primary-color);
+}
+
+.student-chat-header {
+  background: linear-gradient(115deg, var(--secondary-color), var(--primary-color));
+}
+
+.student-chat {
+  border-color: var(--page-border);
+  color: var(--page-text);
+}
+
+.student-chat-body {
+  background:
+    radial-gradient(circle at 10% 15%, color-mix(in srgb, var(--accent-color) 24%, transparent), transparent 27%),
+    #fffdf8;
+}
+
+html[data-theme='dark'] .login-shell {
+  background-image:
+    linear-gradient(rgba(13, 12, 10, 0.3), rgba(13, 12, 10, 0.38)),
+    url('/building-night.jpg');
+}
+
+html[data-theme='dark'] .login-card {
+  border-color: rgba(222, 201, 142, 0.62);
+  background: rgba(31, 27, 21, 0.64) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme='dark'] .login-institute-header h2,
+html[data-theme='dark'] .login-title {
+  color: #fff8e6;
+}
+
+html[data-theme='dark'] .login-institute-header h3 {
+  color: #dec98e;
+}
+
+html[data-theme='dark'] .login-help {
+  border-color: rgba(222, 201, 142, 0.38);
+  background: rgba(31, 27, 21, 0.55);
+  color: #fff8e6;
 }

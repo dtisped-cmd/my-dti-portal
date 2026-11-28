@@ -46,7 +46,9 @@ export async function POST(request: Request) {
     }
     const session = data as Record<string, unknown> | null;
     const startedAt = Date.parse(clean(session?.started_at));
-    if (!session || clean(session['الحالة']) !== 'نشطة' || !Number.isFinite(startedAt) || Date.now() - startedAt > 60 * 60 * 1000) {
+    const sessionDate = clean(session?.session_date) || clean(session?.started_at).slice(0, 10);
+    if (!session || session.is_paper_import === true || clean(session['الحالة']) !== 'نشطة' || !Number.isFinite(startedAt)
+      || sessionDate < new Date().toISOString().slice(0, 10)) {
       return NextResponse.json({ success: false, error: 'attendance-challenge-session-inactive' }, { status: 404 });
     }
     if (normalize(session['المشرف'] ?? session.supervisor) !== normalize(username)) {

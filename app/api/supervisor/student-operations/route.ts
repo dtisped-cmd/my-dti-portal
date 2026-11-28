@@ -154,12 +154,60 @@ export async function POST(request: Request) {
       const className = clean(body.className, 80);
       const year = clean(body.year, 40);
       const section = clean(body.section, 120);
+      const exportAll = body.exportAll === true;
+      if (exportAll) {
+        const exportRows: Array<Record<string, unknown>> = [];
+        const exportPageSize = 1000;
+        for (let offset = 0; ; offset += exportPageSize) {
+          let query = supabase.from('students')
+            .select(
+              '"الرقم الجامعي", "اسم الطالب", "اسم الاب", "الكنية", "القسم", "الفئة", "السنه الدراسية", "رقم الهاتف", "البريد الإلكتروني", "نوع التسجيل", "ملاحظة", telegram_chat_id, telegram_notifications_enabled, avatar_url'
+            )
+            .order('الرقم الجامعي', { ascending: true })
+            .range(offset, offset + exportPageSize - 1);
+          if (search) {
+            const pattern = `*${search}*`;
+            const searchConditions = [
+              `"اسم الطالب".ilike.${pattern}`,
+              `"اسم الاب".ilike.${pattern}`,
+              `"الكنية".ilike.${pattern}`,
+              `"الفئة".ilike.${pattern}`,
+              `"القسم".ilike.${pattern}`,
+            ];
+            const validBigintSearch = /^\d+$/.test(numericSearch)
+              && (numericSearch.length < 19
+                || (numericSearch.length === 19 && numericSearch <= '9223372036854775807'));
+            if (validBigintSearch) searchConditions.push(`"الرقم الجامعي".eq.${numericSearch}`);
+            query = query.or(searchConditions.join(','));
+          }
+          if (className && className !== 'بدون فئة') query = query.eq('الفئة', className);
+          if (className === 'بدون فئة') query = query.or('"الفئة".is.null,"الفئة".eq.""');
+          if (year) query = query.eq('السنه الدراسية', year);
+          if (section) query = query.eq('القسم', section);
+
+          const { data, error } = await query;
+          if (error) return responseError('student-export-failed', 500, `تعذر تصدير الطلاب: ${error.message}`);
+          const page = (data ?? []) as Array<Record<string, unknown>>;
+          exportRows.push(...page);
+          if (page.length < exportPageSize) break;
+        }
+        await audit(request, username, 'student_directory_exported', {
+          rowCount: exportRows.length,
+          search,
+          className,
+          year,
+          section,
+        });
+        return NextResponse.json({ success: true, students: exportRows, totalCount: exportRows.length }, {
+          headers: { 'Cache-Control': 'private, no-store' },
+        });
+      }
       const start = page * pageSize;
       const filters: string[] = [];
 
       let query = supabase.from('students')
         .select(
-          '"الرقم الجامعي", "كلمة السر", "اسم الطالب", "اسم الاب", "الكنية", "القسم", "الفئة", "السنه الدراسية", "رقم الهاتف", "البريد الإلكتروني", "نوع التسجيل", "ملاحظة", telegram_chat_id, telegram_notifications_enabled, avatar_url',
+          '"الرقم الجامعي", "اسم الطالب", "اسم الاب", "الكنية", "القسم", "الفئة", "السنه الدراسية", "رقم الهاتف", "البريد الإلكتروني", "نوع التسجيل", "ملاحظة", telegram_chat_id, telegram_notifications_enabled, avatar_url',
           { count: 'exact' }
         )
         .order('الرقم الجامعي', { ascending: true })

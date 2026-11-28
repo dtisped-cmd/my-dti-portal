@@ -503,7 +503,14 @@ export async function POST(request: Request) {
       if (studentError) return errorResponse('student-lookup-failed', 500);
       if (!student) return errorResponse('student-not-found', 404);
       if (getStudentYear(student as Record<string, unknown>) !== assignment.year) {
-        return errorResponse('student-year-mismatch', 403);
+        const { data: carryingStatus, error: statusError } = await supabase
+          .from('student_subject_statuses')
+          .select('status')
+          .eq('student_id', studentId)
+          .eq('subject_id', assignment.id)
+          .in('status', ['حامل', 'مرفع'])
+          .maybeSingle();
+        if (statusError || !carryingStatus) return errorResponse('student-year-mismatch', 403);
       }
 
       const { data: settings, error: settingsError } = await supabase.from('teacher_subject_grade_settings')
@@ -586,6 +593,12 @@ export async function POST(request: Request) {
       const matchingIds = new Set((matchingStudents ?? [])
         .filter((student) => getStudentYear(student as Record<string, unknown>) === assignment.year)
         .map((student) => clean((student as Record<string, unknown>)['الرقم الجامعي'])));
+      const { data: carryingStatuses } = await supabase.from('student_subject_statuses')
+        .select('student_id')
+        .eq('subject_id', assignment.id)
+        .in('student_id', studentIds)
+        .in('status', ['حامل', 'مرفع']);
+      for (const row of carryingStatuses ?? []) matchingIds.add(clean(row.student_id));
       const unmatchedIds = studentIds.filter((studentId) => !matchingIds.has(studentId));
       if (unmatchedIds.length) {
         return NextResponse.json({ success: false, error: 'grade-import-students-unmatched', unmatchedIds }, { status: 400 });
@@ -689,6 +702,12 @@ export async function POST(request: Request) {
       const matchingIds = new Set((matchingStudents ?? [])
         .filter((student) => getStudentYear(student as Record<string, unknown>) === assignment.year)
         .map((student) => clean((student as Record<string, unknown>)['الرقم الجامعي'])));
+      const { data: carryingStatuses } = await supabase.from('student_subject_statuses')
+        .select('student_id')
+        .eq('subject_id', assignment.id)
+        .in('student_id', [...studentIds])
+        .in('status', ['حامل', 'مرفع']);
+      for (const row of carryingStatuses ?? []) matchingIds.add(clean(row.student_id));
       const unmatchedIds = [...studentIds].filter((studentId) => !matchingIds.has(studentId));
       if (unmatchedIds.length) {
         return NextResponse.json({ success: false, error: 'grade-import-students-unmatched', unmatchedIds }, { status: 400 });
@@ -927,13 +946,16 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'dashboard') {
-      const [attendanceResult, warningsResult, alertsResult] = await Promise.all([
+      const [attendanceResult, warningsResult, alertsResult, statusesResult] = await Promise.all([
         supabase.from('الحضور').select('*'),
         supabase.from('الإنذارات').select('*'),
         supabase.from('teacher_alerts')
           .select('id, student_id, subject, student_year, message, created_at')
           .eq('teacher_id', teacher.id)
           .order('created_at', { ascending: false }),
+        supabase.from('student_subject_statuses')
+          .select('student_id, subject_id, status, has_previous_coursework, previous_coursework_score')
+          .in('subject_id', assignments.map((assignment) => assignment.id)),
       ]);
       const studentRows: Record<string, unknown>[] = [];
       const assignedYears = [...new Set(assignments.map((assignment) => assignment.year))];
@@ -950,23 +972,55 @@ export async function POST(request: Request) {
         studentRows.push(...(data ?? []) as Record<string, unknown>[]);
         if ((data ?? []).length < 500) break;
       }
+      const statusRows = (statusesResult.error ? [] : statusesResult.data ?? []) as Array<Record<string, unknown>>;
+      const statusStudentIds = [...new Set(statusRows.map((row) => clean(row.student_id)).filter(Boolean))];
+      if (statusStudentIds.length) {
+        for (let offset = 0; offset < statusStudentIds.length; offset += 500) {
+          const batch = statusStudentIds.slice(offset, offset + 500);
+          const { data, error } = await supabase.from('students')
+            .select('"الرقم الجامعي", "اسم الطالب", "اسم الاب", "الكنية", "الفئة", "رقم الهاتف", "السنه الدراسية", avatar_url')
+            .in('الرقم الجامعي', batch);
+          if (!error) {
+            const existingIds = new Set(studentRows.map((row) => clean(row['الرقم الجامعي'] ?? row.student_id)));
+            for (const row of (data ?? []) as Record<string, unknown>[]) {
+              const id = clean(row['الرقم الجامعي'] ?? row.student_id);
+              if (id && !existingIds.has(id)) studentRows.push(row);
+            }
+          }
+        }
+      }
       const warningsTableMissing = warningsResult.error
         && (warningsResult.error.code === 'PGRST205'
           || /does not exist|relation|not found/i.test(warningsResult.error.message));
       if (attendanceResult.error || alertsResult.error || (warningsResult.error && !warningsTableMissing)) {
         return errorResponse('teacher-dashboard-load-failed', 500);
       }
+      const statusByStudentAndSubject = new Map(statusRows.map((row) => [
+        `${clean(row.student_id)}|${clean(row.subject_id)}`,
+        row,
+      ]));
       const students = studentRows.map((row) => {
         const student = row as Record<string, unknown>;
+        const id = clean(student['الرقم الجامعي'] ?? student.student_id ?? student.studentId ?? student.id);
+        const subjectStatuses = Object.fromEntries(assignments.flatMap((assignment) => {
+          const status = statusByStudentAndSubject.get(`${id}|${assignment.id}`);
+          return status ? [[assignment.label, {
+            status: clean(status.status),
+            hasPreviousCoursework: status.has_previous_coursework === true,
+            previousCourseworkScore: status.previous_coursework_score ?? null,
+          }]] : [];
+        }));
         return {
-          id: clean(student['الرقم الجامعي'] ?? student.student_id ?? student.studentId ?? student.id),
+          id,
           fullName: getStudentName(student),
           avatarUrl: clean(student.avatar_url) || '',
           className: clean(student['الفئة'] ?? student.class ?? student.class_name) || 'غير محدد',
           phone: clean(student['رقم الهاتف'] ?? student.phone),
           year: getStudentYear(student) || 'غير محدد',
+          subjectStatuses,
         };
-      }).filter((student) => student.id && assignments.some((assignment) => assignment.year === student.year));
+      }).filter((student) => student.id && (assignments.some((assignment) => assignment.year === student.year)
+        || assignments.some((assignment) => statusByStudentAndSubject.has(`${student.id}|${assignment.id}`))));
       const studentYears = new Map(students.map((student) => [student.id, student.year]));
       const studentClasses = new Map(students.map((student) => [student.id, student.className]));
       const attendance = (attendanceResult.data ?? []).flatMap((row) => {
@@ -982,8 +1036,11 @@ export async function POST(request: Request) {
           subject: assignment.label,
           status: clean(record['الحالة'] ?? record.status) || 'غير محدد',
           date: clean(record['التاريخ'] ?? record.date ?? record.created_at),
+          time: clean(record['الوقت'] ?? record.time),
           details: clean(record['تفاصيل الغياب'] ?? record['التفاصيل'] ?? record.note),
           className: clean(record['الفئة'] ?? record.class ?? record.class_name) || 'غير محدد',
+          sessionId: clean(record.session_id),
+          supervisor: clean(record['المشرف'] ?? record.supervisor),
         }];
       });
       const attendanceKeys = new Set(attendance
@@ -1011,8 +1068,11 @@ export async function POST(request: Request) {
           subject,
           status: 'غائب',
           date,
+          time: clean(warning['الوقت'] ?? warning.time),
           details: clean(warning['التفاصيل'] ?? warning.details ?? reason),
           className: clean(warning['الفئة'] ?? warning.class ?? warning.class_name) || studentClasses.get(studentId) || 'غير محدد',
+          sessionId: clean(warning.session_id),
+          supervisor: clean(warning['المشرف'] ?? warning.supervisor),
         }];
       });
       attendance.push(...absenceWarnings);

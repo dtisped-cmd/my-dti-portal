@@ -63,3 +63,30 @@ alter table public.teacher_alerts
   add column if not exists student_year text;
 
 grant all on public.teachers to service_role;
+
+create table if not exists public.student_subject_statuses (
+  student_id text not null,
+  subject_id uuid not null references public.academic_subjects(id) on delete cascade,
+  status text not null check (status in ('حامل', 'مرفع')),
+  has_previous_coursework boolean not null default false,
+  previous_coursework_score numeric(7, 2),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint student_subject_statuses_unique unique (student_id, subject_id),
+  constraint student_subject_statuses_score_check
+    check (previous_coursework_score is null or (previous_coursework_score >= 0 and previous_coursework_score <= 1000))
+);
+
+alter table public.student_subject_statuses
+  add column if not exists has_previous_coursework boolean not null default false,
+  add column if not exists previous_coursework_score numeric(7, 2),
+  add column if not exists updated_at timestamptz not null default now();
+
+create index if not exists student_subject_statuses_student_idx
+  on public.student_subject_statuses (student_id);
+create index if not exists student_subject_statuses_subject_idx
+  on public.student_subject_statuses (subject_id);
+
+alter table public.student_subject_statuses enable row level security;
+revoke all on public.student_subject_statuses from anon, authenticated;
+grant all on public.student_subject_statuses to service_role;

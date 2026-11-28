@@ -103,12 +103,12 @@ export default function SupervisorFeedbackPage() {
   }, [loadSubmissions]);
 
   return (
-    <main dir="rtl" style={{ minHeight: '100vh', padding: '32px 16px', background: '#f1f5f9', color: '#0f172a', fontFamily: 'inherit' }}>
+    <main dir="rtl" style={{ minHeight: '100vh', padding: '32px 16px', background: 'var(--page-bg)', color: 'var(--page-text)', fontFamily: 'inherit' }}>
       <section style={{ maxWidth: 960, margin: '0 auto' }}>
-        <a href="/dashboard" style={{ color: '#0f766e', textDecoration: 'none' }}>← العودة إلى لوحة المشرفين</a>
+        <a href="/dashboard" style={{ color: 'var(--secondary-color)', textDecoration: 'none' }}>← العودة إلى لوحة المشرفين</a>
         <h1 style={{ margin: '20px 0 8px', fontSize: 28 }}>شكاوى ومقترحات الطلاب</h1>
-        <p style={{ margin: '0 0 22px', color: '#475569', lineHeight: 1.8 }}>تظهر الرسائل لمشرفي الدرجة الأولى فقط.</p>
-        <button type="button" onClick={() => void loadSubmissions()} disabled={loading} style={{ minHeight: 42, padding: '8px 18px', border: 0, borderRadius: 8, background: loading ? '#94a3b8' : '#0f766e', color: '#fff', font: 'inherit', fontWeight: 700, cursor: loading ? 'wait' : 'pointer' }}>
+        <p style={{ margin: '0 0 22px', color: 'var(--page-text-muted)', lineHeight: 1.8 }}>تظهر الرسائل لمشرفي الدرجة الأولى فقط.</p>
+        <button type="button" onClick={() => void loadSubmissions()} disabled={loading} style={{ minHeight: 42, padding: '8px 18px', border: 0, borderRadius: 8, background: loading ? '#94a3b8' : 'var(--secondary-color)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: loading ? 'wait' : 'pointer' }}>
           {loading ? 'جارٍ التحميل...' : 'تحديث الرسائل'}
         </button>
         {message && <p role="status" style={{ color: '#b91c1c', marginTop: 16 }}>{message}</p>}
@@ -116,13 +116,13 @@ export default function SupervisorFeedbackPage() {
         {loaded && (submissions.length ? (
           <div style={{ display: 'grid', gap: 14, marginTop: 22 }}>
             {submissions.map((submission) => (
-              <article key={submission.id} style={{ padding: 18, border: '1px solid #dbe3ec', borderRadius: 14, background: '#fff' }}>
+              <article key={submission.id} style={{ padding: 18, border: '1px solid var(--page-border)', borderRadius: 14, background: 'var(--page-card)', boxShadow: '0 10px 24px var(--page-shadow)' }}>
                 <header style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', alignItems: 'center', justifyContent: 'space-between' }}>
                   <strong>{submission.kind === 'complaint' ? 'شكوى' : 'اقتراح'} — {submission.category}</strong>
-                  <time dateTime={submission.created_at} style={{ color: '#64748b', fontSize: 13 }}>{new Date(submission.created_at).toLocaleString('ar-SY')}</time>
+                  <time dateTime={submission.created_at} style={{ color: 'var(--page-text-muted)', fontSize: 13 }}>{new Date(submission.created_at).toLocaleString('ar-SY')}</time>
                 </header>
                 <p style={{ margin: '12px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.8 }}>{submission.details}</p>
-                <footer style={{ paddingTop: 10, borderTop: '1px solid #e2e8f0', color: '#475569', fontSize: 14 }}>
+                <footer style={{ paddingTop: 10, borderTop: '1px solid var(--page-border)', color: 'var(--page-text-soft)', fontSize: 14 }}>
                   المرسل: {submission.student_name} · الرقم الجامعي: {submission.student_id}
                 </footer>
                 <button
@@ -136,7 +136,7 @@ export default function SupervisorFeedbackPage() {
               </article>
             ))}
           </div>
-        ) : <p role="status" style={{ marginTop: 22, color: '#64748b' }}>لا توجد شكاوى أو اقتراحات مسجلة.</p>)}
+        ) : <p role="status" style={{ marginTop: 22, color: 'var(--page-text-muted)' }}>لا توجد شكاوى أو اقتراحات مسجلة.</p>)}
       </section>
     </main>
   );

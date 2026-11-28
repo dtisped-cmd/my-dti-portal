@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Download,
   GraduationCap,
+  Home,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -20,6 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
 import { writeAuditLog } from '../../lib/auditLog';
 import AnnouncementPanel from '../components/AnnouncementPanel';
 import CourseMaterialsPanel from '../components/CourseMaterialsPanel';
@@ -43,6 +45,11 @@ type Student = {
   className: string;
   phone: string;
   year: string;
+  subjectStatuses?: Record<string, {
+    status: string;
+    hasPreviousCoursework: boolean;
+    previousCourseworkScore: number | string | null;
+  }>;
 };
 
 type AttendanceRecord = {
@@ -51,8 +58,11 @@ type AttendanceRecord = {
   subject: string;
   status: string;
   date: string;
+  time: string;
   details: string;
   className: string;
+  sessionId: string;
+  supervisor: string;
 };
 
 type TeacherAlert = {
@@ -106,6 +116,7 @@ export default function TeacherPortalPage() {
   const [selectedClass, setSelectedClass] = useState('__all__');
   const [studentView, setStudentView] = useState<'cards' | 'table'>('cards');
   const [selectedStudentPhoto, setSelectedStudentPhoto] = useState<{ url: string; name: string } | null>(null);
+  const [selectedAttendanceStudentId, setSelectedAttendanceStudentId] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [alertStudentSearch, setAlertStudentSearch] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
@@ -322,7 +333,10 @@ export default function TeacherPortalPage() {
   const selectedSubjectYear = subjectYearSeparator >= 0 ? selectedSubject.slice(subjectYearSeparator + 3) : '';
   const studentsForSubject = useMemo(
     () => students
-      .filter((student) => selectedSubjectYear && student.year === selectedSubjectYear)
+      .filter((student) => selectedSubject && (
+        (selectedSubjectYear && student.year === selectedSubjectYear)
+        || Boolean(student.subjectStatuses?.[selectedSubject])
+      ))
       .sort(compareStudentsByName),
     [students, selectedSubjectYear]
   );
@@ -560,6 +574,9 @@ export default function TeacherPortalPage() {
             <p>{teacher ? 'بيانات طلابك وسجل الحضور والتنبيهات الخاصة بمقرراتك.' : 'سجّل الدخول لعرض الطلاب وحضور مقرراتك.'}</p>
           </div>
           <div className="teacher-portal-header-actions">
+            <Link href="/" className="teacher-portal-link">
+              <Home size={16} aria-hidden="true" /> الصفحة الرئيسية
+            </Link>
             {teacher && (
               <>
                 <button type="button" className="teacher-portal-link" onClick={openProfileSettings}>
@@ -789,12 +806,27 @@ export default function TeacherPortalPage() {
                                   <UserRound size={20} aria-hidden="true" />
                                 </span>
                               )}
-                              <span>{student.fullName || 'غير مسجل'}</span>
+                              <span>
+                                {student.fullName || 'غير مسجل'}
+                                {student.subjectStatuses?.[selectedSubject] && (
+                                  <small style={{ marginInlineStart: 8, color: '#b45309', fontWeight: 700 }}>
+                                    {student.subjectStatuses[selectedSubject].status}
+                                  </small>
+                                )}
+                              </span>
                             </div>
                           </td><td>{student.id}</td><td>{student.className}</td><td dir="ltr">{student.phone || '—'}</td><td>{student.year}</td>
                         <td><span className="teacher-count present">{student.presentCount}</span></td>
                         <td><span className="teacher-count absent">{student.absentCount}</span></td>
                         <td>
+                          <button
+                            type="button"
+                            className="teacher-student-alert-action"
+                            onClick={() => setSelectedAttendanceStudentId(student.id)}
+                            aria-label={`عرض تفاصيل غيابات الطالب ${student.fullName || student.id}`}
+                          >
+                            تفاصيل
+                          </button>
                           <button
                             type="button"
                             className="teacher-student-alert-action"
@@ -839,6 +871,14 @@ export default function TeacherPortalPage() {
                       <div className="teacher-mobile-student-name">
                         <strong>{student.fullName || 'غير مسجل'}</strong>
                         <span dir="ltr">{student.id}</span>
+                        {student.subjectStatuses?.[selectedSubject] && (
+                          <span style={{ color: '#b45309', fontWeight: 700 }}>
+                            {student.subjectStatuses[selectedSubject].status}
+                            {student.subjectStatuses[selectedSubject].hasPreviousCoursework
+                              ? ` · أعمال سابقة: ${student.subjectStatuses[selectedSubject].previousCourseworkScore ?? 'غير محدد'}`
+                              : ' · بلا أعمال سابقة'}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <dl className="teacher-mobile-student-details">
@@ -849,6 +889,13 @@ export default function TeacherPortalPage() {
                     <div className="teacher-mobile-student-footer">
                       <span>حضور <b className="teacher-count present">{student.presentCount}</b></span>
                       <span>غياب <b className="teacher-count absent">{student.absentCount}</b></span>
+                      <button
+                        type="button"
+                        className="teacher-student-alert-action"
+                        onClick={() => setSelectedAttendanceStudentId(student.id)}
+                      >
+                        تفاصيل
+                      </button>
                       <button
                         type="button"
                         className="teacher-student-alert-action"
@@ -1005,6 +1052,50 @@ export default function TeacherPortalPage() {
                   <button type="submit" className="teacher-settings-save" disabled={savingProfile}>{savingProfile ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button>
                 </div>
               </form>
+            </section>
+          </div>
+        )}
+        {selectedAttendanceStudentId && (
+          <div
+            onClick={() => setSelectedAttendanceStudentId('')}
+            style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'rgba(15, 23, 42, 0.72)' }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-label="تفاصيل غيابات الطالب"
+              onClick={(event) => event.stopPropagation()}
+              style={{ width: 'min(680px, 96vw)', maxHeight: '80vh', overflow: 'auto', borderRadius: 16, background: '#fff', padding: 20, direction: 'rtl' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <h3 style={{ margin: 0 }}>تفاصيل غيابات الطالب</h3>
+                <button type="button" onClick={() => setSelectedAttendanceStudentId('')} aria-label="إغلاق تفاصيل الغيابات" style={{ border: 0, background: 'transparent', cursor: 'pointer' }}>إغلاق</button>
+              </div>
+              {(() => {
+                const student = students.find((item) => item.id === selectedAttendanceStudentId);
+                const records = currentAttendance
+                  .filter((record) => record.studentId === selectedAttendanceStudentId && getAttendanceStatus(record.status) === 'absent')
+                  .sort((first, second) => `${second.date} ${second.time}`.localeCompare(`${first.date} ${first.time}`));
+                return (
+                  <>
+                    <p><strong>{student?.fullName || selectedAttendanceStudentId}</strong> — {selectedAttendanceStudentId}</p>
+                    {records.length ? (
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        {records.map((record) => (
+                          <article key={record.id} style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: 12 }}>
+                            <strong>{formatDate(record.date)}{record.time ? ` - ${record.time}` : ''}</strong>
+                            <div>الفئة: {record.className}</div>
+                            <div>المادة: {record.subject}</div>
+                            {record.details && <div>سبب الغياب: {record.details}</div>}
+                            {record.supervisor && <div>المشرف: {record.supervisor}</div>}
+                            {record.sessionId && <div style={{ direction: 'ltr', opacity: 0.75 }}>الجلسة: {record.sessionId}</div>}
+                          </article>
+                        ))}
+                      </div>
+                    ) : <p className="teacher-empty">لا توجد غيابات مسجلة لهذا الطالب في هذه المادة.</p>}
+                  </>
+                );
+              })()}
             </section>
           </div>
         )}

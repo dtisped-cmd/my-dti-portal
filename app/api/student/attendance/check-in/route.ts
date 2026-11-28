@@ -74,8 +74,11 @@ export async function POST(request: Request) {
       const frequencyMatches = source === 'qr' || Number(row.challenge_frequency_hz) === audioFrequencyHz;
       const expiresAt = Date.parse(clean(row.challenge_expires_at));
       const startedAt = Date.parse(clean(row.started_at));
+      const sessionDate = clean(row.session_date) || clean(row.started_at).slice(0, 10);
       return groupMatches && yearMatches && tokenMatches && frequencyMatches && Number.isFinite(expiresAt) && expiresAt > now
-        && Number.isFinite(startedAt) && now - startedAt <= 60 * 60 * 1000
+        && Number.isFinite(startedAt)
+        && sessionDate === new Date(now).toISOString().slice(0, 10)
+        && row.is_paper_import !== true
         && clean(row['الحالة']) === 'نشطة';
       })
       .sort((left, right) => Date.parse(clean(right.challenge_expires_at)) - Date.parse(clean(left.challenge_expires_at)))[0];

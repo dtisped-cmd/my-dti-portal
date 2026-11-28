@@ -114,7 +114,7 @@ export async function POST(request: Request) {
   const emailResult = await sendEmail({
     to: studentEmail,
     subject: 'رمز تفعيل حساب الطالب',
-    html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8"><h2>تفعيل الحساب لأول مرة</h2><p>مرحبًا ${escapeHtml(studentName)}،</p><p>رمز التحقق الخاص بك:</p><div style="font-size:30px;font-weight:800;letter-spacing:8px;color:#0f766e">${code}</div><p>الرمز صالح لمدة 15 دقيقة، ولا تشاركه مع أحد.</p></div>`,
+    html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8"><h2>تفعيل الحساب لأول مرة</h2><p>مرحبًا ${escapeHtml(studentName)}،</p><p>رمز التحقق الخاص بك:</p><div style="font-size:30px;font-weight:800;letter-spacing:8px;color:#80642b">${code}</div><p>الرمز صالح لمدة 15 دقيقة، ولا تشاركه مع أحد.</p></div>`,
   });
   if (!emailResult.success) {
     const { error: invalidateError } = await supabase.from('student_first_login_codes')

@@ -137,7 +137,7 @@ export async function POST(request: Request) {
       const result = await sendEmail({
         to: email,
         subject: 'رمز استعادة كلمة المرور',
-        html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8"><h2>استعادة كلمة المرور</h2><p>مرحبًا ${escapeHtml(studentName)}،</p><p><strong>اسم المستخدم:</strong> ${escapeHtml(username)}</p><p><strong>الرقم الجامعي:</strong> ${escapeHtml(studentId)}</p><p>رمز التحقق الخاص بك:</p><div style="font-size:30px;font-weight:800;letter-spacing:8px;color:#0f766e">${escapeHtml(code)}</div><p>الرمز صالح لمدة 15 دقيقة.</p></div>`,
+        html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8"><h2>استعادة كلمة المرور</h2><p>مرحبًا ${escapeHtml(studentName)}،</p><p><strong>اسم المستخدم:</strong> ${escapeHtml(username)}</p><p><strong>الرقم الجامعي:</strong> ${escapeHtml(studentId)}</p><p>رمز التحقق الخاص بك:</p><div style="font-size:30px;font-weight:800;letter-spacing:8px;color:#80642b">${escapeHtml(code)}</div><p>الرمز صالح لمدة 15 دقيقة.</p></div>`,
       });
       if (!result.success) {
         const emailErrorMessages: Record<string, string> = {

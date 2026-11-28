@@ -129,7 +129,7 @@ export default function TeacherInquiriesPanel({
           {loading && <p style={{ color: 'var(--page-text-muted)' }}>جارٍ تحميل الاستفسارات...</p>}
           {!loading && !inquiries.length && <p style={{ color: 'var(--page-text-muted)', lineHeight: 1.7 }}>لا توجد استفسارات في موادك حاليًا.</p>}
           {inquiries.map((inquiry) => (
-            <button type="button" key={inquiry.id} onClick={() => setSelectedId(inquiry.id)} style={{ display: 'grid', gap: 5, padding: 12, border: `1px solid ${selectedId === inquiry.id ? '#176b59' : 'var(--page-border)'}`, borderRadius: 10, background: selectedId === inquiry.id ? 'color-mix(in srgb, #176b59 9%, var(--page-card))' : 'var(--page-card)', color: 'var(--page-text)', textAlign: 'right', cursor: 'pointer' }}>
+            <button type="button" key={inquiry.id} onClick={() => setSelectedId(inquiry.id)} style={{ display: 'grid', gap: 5, padding: 12, border: `1px solid ${selectedId === inquiry.id ? 'var(--secondary-color)' : 'var(--page-border)'}`, borderRadius: 10, background: selectedId === inquiry.id ? 'color-mix(in srgb, var(--secondary-color) 9%, var(--page-card))' : 'var(--page-card)', color: 'var(--page-text)', textAlign: 'right', cursor: 'pointer' }}>
               <strong>{inquiry.student_name} · {inquiry.subject}</strong>
               <small>{inquiry.student_id} · السنة {inquiry.student_year} · {inquiry.status === 'answered' ? 'تم الرد' : 'بانتظار ردك'}</small>
               <span style={{ color: 'var(--page-text-muted)', fontSize: 12 }}>{inquiry.messages[0]?.body.slice(0, 90) || (inquiry.messages[0]?.attachment_name ? `📎 ${inquiry.messages[0].attachment_name}` : '')}</span>
@@ -147,7 +147,7 @@ export default function TeacherInquiriesPanel({
               </header>
               <div style={{ display: 'grid', gap: 9 }}>
                 {selectedInquiry.messages.map((item) => (
-                  <article key={item.id} style={{ justifySelf: item.sender_type === 'teacher' ? 'end' : 'start', width: 'min(92%, 620px)', padding: 11, border: '1px solid var(--page-border)', borderRadius: 11, background: item.sender_type === 'teacher' ? 'color-mix(in srgb, #176b59 8%, var(--page-card))' : 'var(--page-surface-strong)' }}>
+                  <article key={item.id} style={{ justifySelf: item.sender_type === 'teacher' ? 'end' : 'start', width: 'min(92%, 620px)', padding: 11, border: '1px solid var(--page-border)', borderRadius: 11, background: item.sender_type === 'teacher' ? 'color-mix(in srgb, var(--secondary-color) 8%, var(--page-card))' : 'var(--page-surface-strong)' }}>
                     <header style={{ display: 'flex', justifyContent: 'space-between', gap: 10, color: 'var(--page-text-muted)', fontSize: 12 }}>
                       <strong style={{ color: 'var(--page-text)' }}>{item.sender_type === 'teacher' ? 'أنت' : item.sender_name}</strong>
                       <time>{formatDate(item.created_at)}</time>
@@ -160,7 +160,7 @@ export default function TeacherInquiriesPanel({
               <form onSubmit={sendReply} style={{ display: 'grid', gap: 9, marginTop: 4 }}>
                 <label htmlFor="teacher-inquiry-reply" style={{ fontWeight: 700, fontSize: 13 }}>اكتب ردك</label>
                 <textarea id="teacher-inquiry-reply" required minLength={3} maxLength={4000} rows={3} value={reply} onChange={(event) => setReply(event.target.value)} style={{ width: '100%', resize: 'vertical', padding: 11, border: '1px solid var(--page-border)', borderRadius: 10, background: 'var(--page-surface-strong)', color: 'var(--page-text)', font: 'inherit', lineHeight: 1.7 }} />
-                <button type="submit" disabled={sending || reply.trim().length < 3} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, justifySelf: 'start', padding: '8px 14px', border: 0, borderRadius: 9, background: '#176b59', color: '#fff', font: 'inherit', fontWeight: 800, cursor: 'pointer', opacity: sending ? 0.65 : 1 }}>
+                <button type="submit" disabled={sending || reply.trim().length < 3} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, justifySelf: 'start', padding: '8px 14px', border: 0, borderRadius: 9, background: 'var(--secondary-color)', color: '#fff', font: 'inherit', fontWeight: 800, cursor: 'pointer', opacity: sending ? 0.65 : 1 }}>
                   <Send size={15} /> {sending ? 'جارٍ الإرسال...' : 'إرسال الرد'}
                 </button>
               </form>

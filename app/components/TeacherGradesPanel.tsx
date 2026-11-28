@@ -7,6 +7,11 @@ import { writeAuditLog } from '../../lib/auditLog';
 type TeacherStudent = {
   id: string;
   fullName: string;
+  subjectStatuses?: Record<string, {
+    status: string;
+    hasPreviousCoursework: boolean;
+    previousCourseworkScore: number | string | null;
+  }>;
 };
 
 type GradeSettings = {
@@ -971,7 +976,11 @@ export default function TeacherGradesPanel({
                     {sortedStudents.find((student) => student.id === selectedStudent)?.fullName ?? selectedStudent} — {selectedStudent}
                   </option>
                 )}
-                {filteredEntryStudents.map((student) => <option key={student.id} value={student.id}>{student.fullName} — {student.id}</option>)}
+                {filteredEntryStudents.map((student) => {
+                  const subjectStatus = student.subjectStatuses?.[selectedSubject];
+                  const statusLabel = subjectStatus ? ` — ${subjectStatus.status}${subjectStatus.hasPreviousCoursework ? ` (أعمال سابقة: ${subjectStatus.previousCourseworkScore ?? 'بدون درجة'})` : ' (بدون أعمال سابقة)'}` : '';
+                  return <option key={student.id} value={student.id}>{student.fullName} — {student.id}{statusLabel}</option>;
+                })}
               </select>
             </label>
             {studentSearch && filteredEntryStudents.length === 0 && (

@@ -2728,7 +2728,7 @@ export default function Home() {
                   padding: '10px 18px',
                   borderRadius: 10,
                   border: 'none',
-                  background: isChangingClass || !selectedClassForUpdate || !!classOptions.find((item) => item.name === selectedClassForUpdate)?.available && classOptions.find((item) => item.name === selectedClassForUpdate)?.available === 0 ? '#cbd5e1' : '#0f766e',
+                  background: isChangingClass || !selectedClassForUpdate || !!classOptions.find((item) => item.name === selectedClassForUpdate)?.available && classOptions.find((item) => item.name === selectedClassForUpdate)?.available === 0 ? '#cbd5e1' : 'var(--secondary-color)',
                   color: '#fff',
                   fontWeight: 700,
                   cursor: isChangingClass || !selectedClassForUpdate || !!classOptions.find((item) => item.name === selectedClassForUpdate)?.available && classOptions.find((item) => item.name === selectedClassForUpdate)?.available === 0 ? 'not-allowed' : 'pointer',
@@ -2852,7 +2852,7 @@ export default function Home() {
                   href="https://t.me/DTI_Portal_Bot"
                   target="_blank"
                   rel="noreferrer"
-                  style={{ display: 'inline-block', marginBottom: 12, padding: '10px 14px', background: '#2563eb', color: '#fff', borderRadius: 10, textDecoration: 'none', fontWeight: 700 }}
+                  style={{ display: 'inline-block', marginBottom: 12, padding: '10px 14px', background: 'var(--secondary-color)', color: '#fff', borderRadius: 10, textDecoration: 'none', fontWeight: 700 }}
                 >
                   فتح بوت المعهد
                 </a>
@@ -2867,7 +2867,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => void handleTelegramChatIdConfirm()}
-                    style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: '#0f766e', color: '#fff', fontWeight: 700 }}
+                    style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: 'var(--secondary-color)', color: '#fff', fontWeight: 700 }}
                   >
                     تأكيد وحفظ
                   </button>
@@ -3079,7 +3079,7 @@ export default function Home() {
                     <span
                       className="spinner-inline"
                       aria-hidden="true"
-                      style={{ width: 28, height: 28, borderColor: '#cbd5e1', borderTopColor: '#0f766e' }}
+                      style={{ width: 28, height: 28, borderColor: '#e8dfc9', borderTopColor: 'var(--secondary-color)' }}
                     />
                     <div>جارٍ تحميل العلامات...</div>
                   </div>
@@ -3331,7 +3331,7 @@ export default function Home() {
                   setFeedbackMessage('');
                 }}
                 aria-expanded={showFeedbackForm}
-                style={{ padding: '10px 16px', border: 0, borderRadius: 9, background: '#0f766e', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}
+                style={{ padding: '10px 16px', border: 0, borderRadius: 9, background: 'var(--secondary-color)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}
               >
                 {showFeedbackForm ? 'إغلاق النموذج' : 'إرسال شكوى أو اقتراح'}
               </button>
@@ -3386,7 +3386,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={feedbackSubmitting || !feedbackDraft.details.trim()}
-                  style={{ justifySelf: 'start', padding: '10px 18px', border: 0, borderRadius: 9, background: feedbackSubmitting || !feedbackDraft.details.trim() ? '#94a3b8' : '#0f766e', color: '#fff', font: 'inherit', fontWeight: 700, cursor: feedbackSubmitting || !feedbackDraft.details.trim() ? 'not-allowed' : 'pointer' }}
+                  style={{ justifySelf: 'start', padding: '10px 18px', border: 0, borderRadius: 9, background: feedbackSubmitting || !feedbackDraft.details.trim() ? '#94a3b8' : 'var(--secondary-color)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: feedbackSubmitting || !feedbackDraft.details.trim() ? 'not-allowed' : 'pointer' }}
                 >
                   {feedbackSubmitting ? 'جارٍ الإرسال...' : 'إرسال'}
                 </button>

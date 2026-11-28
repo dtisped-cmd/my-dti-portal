@@ -79,6 +79,15 @@ type AcademicTeacherGrade = {
   updatedAt: string;
 };
 type AcademicSubject = { id: string; name: string; student_year: string; teacher_id: string };
+type AcademicStudent = { id: string; name: string; year: string; className: string };
+type AcademicStudentSubjectStatus = {
+  student_id: string;
+  subject_id: string;
+  status: 'حامل' | 'مرفع';
+  has_previous_coursework: boolean;
+  previous_coursework_score: number | string | null;
+  updated_at: string;
+};
 type AcademicClass = { id: string; name: string; student_year: string; capacity: number | null };
 type AcademicScheduleItem = {
   id: string;
@@ -112,6 +121,7 @@ type PendingAttendanceJob = {
   absenceReason?: AbsenceReason | '';
   supervisor: string;
   queuedAt: string;
+  attendanceDate?: string;
   sessionId?: string;
 };
 
@@ -131,6 +141,16 @@ type RecentAttendanceSession = {
   endedAt: string;
   studentYear: string;
   status: string;
+  sessionDate: string;
+  isPaperImport: boolean;
+};
+
+type AttendanceSessionDetailRecord = {
+  studentId: string;
+  studentName: string;
+  status: string;
+  time: string;
+  absenceReason: string;
 };
 
 type SupervisorRow = {
@@ -150,16 +170,6 @@ const tableCandidates = {
   supervisorWarnings: ['إنذارات المشرفين'],
 };
 
-const courseOptions = [
-  'تشريح الأسنان',
-  'مواد طب الأسنان الوقائي',
-  'علم الأدوية',
-  'علم الأمراض',
-  'الاستعاضة الصناعية',
-  'الوقاية الفموية',
-  'تقويم الأسنان',
-];
-
 const classOptions = ['أ', 'ب', 'ج', 'د'];
 const yearOptions = ['أولى', 'ثانية'];
 const scheduleDayOptions = ['الأحد', 'الأثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
@@ -168,7 +178,7 @@ const allowedStudentYears = ['أولى', 'ثانية'];
 const defaultStudentSection = 'تعويضات أسنان';
 const pendingAttendanceStorageKey = 'udti-pending-attendance-jobs';
 const studentCacheStorageKey = 'udti-attendance-student-cache';
-const recentSessionWindowMs = 60 * 60 * 1000;
+const activeAttendanceSnapshotKey = 'udti-active-attendance-snapshot';
 const attendanceEditGraceMs = 10 * 60 * 1000;
 const supervisorSessionStorageKey = 'udti-supervisor-session';
 const rememberedSupervisorUsernameKey = 'udti-remembered-supervisor-username';
@@ -186,6 +196,12 @@ const normalizeText = (value: unknown) => {
   if (value === null || value === undefined || value === '') return 'غير متوفر';
   return String(value).trim();
 };
+
+const getLocalDate = (date = new Date()) => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0'),
+].join('-');
 
 const auditUserTypeLabels: Record<string, string> = {
   student: 'طالب',
@@ -769,7 +785,7 @@ const normalizeStudentDraftValues = (draft: Record<string, string>) => {
 
 const buildStudentEditDraft = (student: StudentRow) => ({
   'الرقم الجامعي': String(getStudentIdentifier(student) || student['الرقم الجامعي'] || student['الرقم'] || ''),
-  'كلمة السر': String(student['كلمة السر'] ?? student.password ?? ''),
+  'كلمة السر': '',
   'اسم الطالب': String(student['اسم الطالب'] ?? student.name ?? ''),
   'اسم الاب': String(student['اسم الاب'] ?? ''),
   'الكنية': String(student['الكنية'] ?? ''),
@@ -805,7 +821,7 @@ const getAttendanceJobKey = (job: PendingAttendanceJob) => [
   getStudentIdentifier(job.student),
   normalizeText(job.course).trim(),
   normalizeClassValue(job.classValue),
-  job.queuedAt.slice(0, 10),
+  job.attendanceDate ?? job.queuedAt.slice(0, 10),
 ].join('|');
 
 const enqueueAttendanceJobs = (jobs: PendingAttendanceJob[]) => {
@@ -844,8 +860,10 @@ const normalizeSessionRow = (row: Record<string, unknown>): RecentAttendanceSess
   const endedAt = String(row.ended_at ?? row['انتهت في'] ?? '').trim();
   const studentYear = String(row.student_year ?? '').trim();
   const status = String(row['الحالة'] ?? row.status ?? '').trim();
+  const sessionDate = String(row.session_date ?? startedAt.slice(0, 10)).trim();
+  const isPaperImport = row.is_paper_import === true;
   if (!id || !course || !classValue || !startedAt) return null;
-  return { id, course, classValue, supervisor, startedAt, endedAt, studentYear, status };
+  return { id, course, classValue, supervisor, startedAt, endedAt, studentYear, status, sessionDate, isPaperImport };
 };
 
 const isMissingSessionTableError = (error: { code?: string; message?: string } | null | undefined) => {
@@ -858,7 +876,6 @@ const isMissingSessionTableError = (error: { code?: string; message?: string } |
 };
 
 const loadRecentAttendanceSessions = async () => {
-  const cutoff = Date.now() - recentSessionWindowMs;
   const { data, error } = await supabase.from(tableCandidates.sessions[0]).select('*');
   if (error) {
     if (isMissingSessionTableError(error)) return [];
@@ -868,22 +885,28 @@ const loadRecentAttendanceSessions = async () => {
   return (Array.isArray(data) ? data as Record<string, unknown>[] : [])
     .map(normalizeSessionRow)
     .filter((session): session is RecentAttendanceSession => Boolean(session))
-    .filter((session) => session.status === 'محفوظة' && Boolean(session.endedAt))
-    .filter((session) => Date.parse(session.startedAt) >= cutoff)
+    .filter((session) => ['نشطة', 'منتهية', 'محفوظة'].includes(session.status))
     .sort((left, right) => Date.parse(right.startedAt) - Date.parse(left.startedAt));
 };
 
-const closeExpiredAttendanceSessions = async () => {
-  const cutoff = new Date(Date.now() - recentSessionWindowMs).toISOString();
-  const { error } = await supabase
+const createAttendanceSession = async (course: string, classValue: string, supervisor: string, year: string, sessionDate: string, isPaperImport: boolean) => {
+  const { data: sessionsToday, error: lookupError } = await supabase
     .from(tableCandidates.sessions[0])
-    .update({ الحالة: 'منتهية', ended_at: new Date().toISOString() })
-    .eq('الحالة', 'نشطة')
-    .lt('started_at', cutoff);
-  if (error && !isMissingSessionTableError(error)) console.error('Expired session cleanup failed:', error.message);
-};
+    .select('*')
+    .eq('session_date', sessionDate);
+  if (lookupError) return { session: null, error: lookupError };
+  const duplicate = (sessionsToday ?? []).some((row) => {
+    const record = row as Record<string, unknown>;
+    return normalizeText(record['المادة'] ?? '').trim() === course.trim()
+      && normalizeClassValue(normalizeText(record['الفئة'] ?? '')) === normalizeClassValue(classValue);
+  });
+  if (duplicate) {
+    return {
+      session: null,
+      error: { message: '23505 duplicate attendance session for course and class today' } as never,
+    };
+  }
 
-const createAttendanceSession = async (course: string, classValue: string, supervisor: string, year: string) => {
   const session: RecentAttendanceSession = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     course,
@@ -893,9 +916,9 @@ const createAttendanceSession = async (course: string, classValue: string, super
     endedAt: '',
     studentYear: year,
     status: 'نشطة',
+    sessionDate,
+    isPaperImport,
   };
-
-  await closeExpiredAttendanceSessions();
 
   const { error } = await supabase.from(tableCandidates.sessions[0]).insert([{
     session_id: session.id,
@@ -905,6 +928,8 @@ const createAttendanceSession = async (course: string, classValue: string, super
     المشرف: session.supervisor,
     student_year: year,
     started_at: session.startedAt,
+    session_date: sessionDate,
+    is_paper_import: isPaperImport,
     الحالة: 'نشطة',
   }]);
 
@@ -912,19 +937,10 @@ const createAttendanceSession = async (course: string, classValue: string, super
   return { session, error: null };
 };
 
-const closeAttendanceSession = async (sessionId: string) => {
-  const { error } = await supabase
-    .from(tableCandidates.sessions[0])
-    .update({ الحالة: 'منتهية', ended_at: new Date().toISOString() })
-    .eq('session_id', sessionId);
-
-  return !error || isMissingSessionTableError(error);
-};
-
 const closeSavedAttendanceSession = async (sessionId: string) => {
   const { error } = await supabase
     .from(tableCandidates.sessions[0])
-    .update({ الحالة: 'محفوظة', ended_at: new Date().toISOString() })
+    .update({ الحالة: 'محفوظة', ended_at: new Date().toISOString(), attendance_draft: {} })
     .eq('session_id', sessionId)
     .eq('الحالة', 'نشطة');
 
@@ -1205,13 +1221,14 @@ const saveAttendanceRecord = async (student: StudentRow, course: string, classVa
 };
 
 const savePendingAttendanceJob = async (job: PendingAttendanceJob) => {
+  const attendanceDate = job.attendanceDate ?? job.queuedAt.slice(0, 10);
   if (job.type === 'delete_warning') {
     const studentId = getStudentIdentifier(job.student);
     if (!studentId) return false;
     let warningQuery = supabase.from('الإنذارات')
       .delete()
       .eq('الرقم الجامعي', studentId)
-      .eq('التاريخ', job.queuedAt.slice(0, 10));
+      .eq('التاريخ', attendanceDate);
     if (job.sessionId) warningQuery = warningQuery.eq('session_id', job.sessionId);
     const { error } = await warningQuery;
     return !error;
@@ -1221,15 +1238,15 @@ const savePendingAttendanceJob = async (job: PendingAttendanceJob) => {
       job.student,
       job.course,
       job.classValue,
-      job.queuedAt.slice(0, 10),
+      attendanceDate,
       job.sessionId,
     );
   }
   if (job.type === 'warning') {
-    return saveWarningRecord(job.student, job.course, job.classValue, 'absent', job.supervisor, job.absenceReason, job.queuedAt.slice(0, 10), job.sessionId);
+    return saveWarningRecord(job.student, job.course, job.classValue, 'absent', job.supervisor, job.absenceReason, attendanceDate, job.sessionId);
   }
 
-  return saveAttendanceRecord(job.student, job.course, job.classValue, job.status, job.supervisor, job.absenceReason, job.queuedAt.slice(0, 10), job.sessionId);
+  return saveAttendanceRecord(job.student, job.course, job.classValue, job.status, job.supervisor, job.absenceReason, attendanceDate, job.sessionId);
 };
 
 const deleteAttendanceAndWarningForSession = async (
@@ -1295,6 +1312,8 @@ export default function AttendancePage() {
   const [messageComposerText, setMessageComposerText] = useState('');
   const [messageComposerSending, setMessageComposerSending] = useState(false);
   const [sessionActive, setSessionActive] = useState(false);
+  const [historicalAttendanceMode, setHistoricalAttendanceMode] = useState(false);
+  const [selectedAttendanceDate, setSelectedAttendanceDate] = useState(getLocalDate);
   const [attendanceWindowOpen, setAttendanceWindowOpen] = useState(isAttendanceBusinessHours());
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [selectedAttendancePhoto, setSelectedAttendancePhoto] = useState<{ url: string; name: string } | null>(null);
@@ -1347,6 +1366,7 @@ export default function AttendancePage() {
   const [supervisorSessionReady, setSupervisorSessionReady] = useState(false);
   const [supervisorUsername, setSupervisorUsername] = useState<string>('');
   const [supervisorPassword, setSupervisorPassword] = useState('');
+  const [supervisorAccountType, setSupervisorAccountType] = useState<'supervisor' | 'support_student' | null>(null);
   const [rememberSupervisorCredentials, setRememberSupervisorCredentials] = useState(true);
   const [supervisorFeatures, setSupervisorFeatures] = useState<SupervisorFeature[]>([]);
   const [supervisorDegree, setSupervisorDegree] = useState('');
@@ -1357,8 +1377,90 @@ export default function AttendancePage() {
   const [studentFeedbackError, setStudentFeedbackError] = useState('');
   const [recentSessions, setRecentSessions] = useState<RecentAttendanceSession[]>([]);
   const [activeSession, setActiveSession] = useState<RecentAttendanceSession | null>(null);
+  const [selectedSessionDetails, setSelectedSessionDetails] = useState<{ session: RecentAttendanceSession; records: AttendanceSessionDetailRecord[] } | null>(null);
+  const [sessionDetailsLoading, setSessionDetailsLoading] = useState(false);
+  const [attendanceExportScope, setAttendanceExportScope] = useState<'all' | 'course' | 'session'>('all');
+  const [attendanceExportCourse, setAttendanceExportCourse] = useState('');
+  const [attendanceExportSessionId, setAttendanceExportSessionId] = useState('');
+  const [attendanceExporting, setAttendanceExporting] = useState(false);
   const [editGraceUntil, setEditGraceUntil] = useState<number | null>(null);
+  const [attendanceSnapshotHydrated, setAttendanceSnapshotHydrated] = useState(false);
   const saveInProgressRef = useRef(false);
+  const handledSessionLinkRef = useRef('');
+  const attendanceDraftSyncRef = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(activeAttendanceSnapshotKey);
+      if (!raw) {
+        setAttendanceSnapshotHydrated(true);
+        return;
+      }
+      const snapshot = JSON.parse(raw) as {
+        session: RecentAttendanceSession;
+        students: StudentRow[];
+        attendanceData: Record<string, AttendanceEntry>;
+        selectedCourse: string;
+        selectedClass: string;
+        selectedYear: string;
+        selectedAttendanceDate?: string;
+        historicalAttendanceMode?: boolean;
+        editGraceUntil: number | null;
+        sessionActive?: boolean;
+      };
+      if (!snapshot?.session?.id) {
+        setAttendanceSnapshotHydrated(true);
+        return;
+      }
+      const restoredSession = {
+        ...snapshot.session,
+        sessionDate: snapshot.session.sessionDate || snapshot.session.startedAt.slice(0, 10),
+        isPaperImport: snapshot.session.isPaperImport ?? snapshot.session.sessionDate < getLocalDate(),
+      };
+      setActiveSession(restoredSession);
+      setStudents(snapshot.students ?? []);
+      setAttendanceData(snapshot.attendanceData ?? {});
+      setSelectedCourse(snapshot.selectedCourse ?? snapshot.session.course);
+      setSelectedClass(snapshot.selectedClass ?? snapshot.session.classValue);
+      setSelectedYear(snapshot.selectedYear ?? snapshot.session.studentYear);
+      setSelectedAttendanceDate(snapshot.selectedAttendanceDate ?? restoredSession.sessionDate);
+      setHistoricalAttendanceMode(snapshot.historicalAttendanceMode ?? (restoredSession.isPaperImport || restoredSession.sessionDate < getLocalDate()));
+      const restoredSessionActive = typeof snapshot.sessionActive === 'boolean'
+        ? snapshot.sessionActive
+        : snapshot.session.status === 'نشطة' || Boolean(snapshot.editGraceUntil && snapshot.editGraceUntil > Date.now());
+      setSessionActive(restoredSessionActive);
+      setEditGraceUntil(snapshot.editGraceUntil);
+      setNotice(restoredSession.status === 'محفوظة' && !restoredSessionActive
+        && Boolean(snapshot.editGraceUntil && snapshot.editGraceUntil > Date.now())
+        ? 'تمت استعادة الصفحة الرئيسية. ما زال بإمكانك تعديل الجلسة المحفوظة حتى انتهاء المهلة.'
+        : 'تمت استعادة جلسة الحضور وحالتها بعد تحديث الصفحة أو فقدان الاتصال مؤقتاً.');
+    } catch (error) {
+      console.error('Attendance snapshot restore failed:', error);
+      window.localStorage.removeItem(activeAttendanceSnapshotKey);
+    } finally {
+      setAttendanceSnapshotHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!attendanceSnapshotHydrated) return;
+    if (!activeSession) {
+      window.localStorage.removeItem(activeAttendanceSnapshotKey);
+      return;
+    }
+    window.localStorage.setItem(activeAttendanceSnapshotKey, JSON.stringify({
+      session: activeSession,
+      students,
+      attendanceData,
+      selectedCourse,
+      selectedClass,
+      selectedYear,
+      selectedAttendanceDate,
+      historicalAttendanceMode,
+      editGraceUntil,
+      sessionActive,
+    }));
+  }, [attendanceSnapshotHydrated, activeSession, students, attendanceData, selectedCourse, selectedClass, selectedYear, selectedAttendanceDate, historicalAttendanceMode, editGraceUntil, sessionActive]);
 
   useEffect(() => {
     if (!editGraceUntil) return;
@@ -1412,6 +1514,15 @@ export default function AttendancePage() {
   const [teacherAccountNoticeType, setTeacherAccountNoticeType] = useState<'error' | 'success'>('success');
   const [academicTeachers, setAcademicTeachers] = useState<AcademicTeacher[]>([]);
   const [academicSubjects, setAcademicSubjects] = useState<AcademicSubject[]>([]);
+  const [academicStudents, setAcademicStudents] = useState<AcademicStudent[]>([]);
+  const [academicStudentStatuses, setAcademicStudentStatuses] = useState<AcademicStudentSubjectStatus[]>([]);
+  const [studentStatusDraft, setStudentStatusDraft] = useState({
+    studentId: '',
+    subjectId: '',
+    status: 'حامل' as 'حامل' | 'مرفع',
+    hasPreviousCoursework: false,
+    previousCourseworkScore: '',
+  });
   const [academicClasses, setAcademicClasses] = useState<AcademicClass[]>([]);
   const [academicSchedule, setAcademicSchedule] = useState<AcademicScheduleItem[]>([]);
   const [academicManagementLoading, setAcademicManagementLoading] = useState(false);
@@ -1456,6 +1567,22 @@ export default function AttendancePage() {
   const [studentClassFilter, setStudentClassFilter] = useState('');
   const [studentYearFilter, setStudentYearFilter] = useState('');
   const [studentSectionFilter, setStudentSectionFilter] = useState('');
+  const [studentExporting, setStudentExporting] = useState(false);
+  const [showStudentExportColumns, setShowStudentExportColumns] = useState(false);
+  const [studentExportColumns, setStudentExportColumns] = useState({
+    studentId: true,
+    fullName: true,
+    fatherName: true,
+    surname: true,
+    section: true,
+    className: true,
+    year: true,
+    phone: true,
+    email: true,
+    registrationType: true,
+    note: false,
+    telegramChatId: false,
+  });
   const [editingStudentId, setEditingStudentId] = useState('');
   const [editingStudentDraft, setEditingStudentDraft] = useState<Record<string, string>>({});
   const [deletingStudentId, setDeletingStudentId] = useState('');
@@ -1502,6 +1629,7 @@ export default function AttendancePage() {
         setSupervisorLoggedIn(false);
         setSupervisorFeatures([]);
         setSupervisorDegree('');
+        setSupervisorAccountType(null);
         setSelectedFeature(null);
         setNotice('انتهت صلاحية الجلسة أو لم تعد للحساب صلاحية لوحة التحكم. سجّل الدخول مجددًا.');
         return;
@@ -1515,6 +1643,7 @@ export default function AttendancePage() {
         setSupervisorLoggedIn(false);
         setSupervisorFeatures([]);
         setSupervisorDegree('');
+        setSupervisorAccountType(null);
         setSelectedFeature(null);
         setNotice('لا توجد صلاحيات مفعلة لهذا الحساب.');
         return;
@@ -1522,6 +1651,7 @@ export default function AttendancePage() {
       setSupervisorLoggedIn(true);
       setSupervisorUsername(activeUsername);
       setSupervisorPassword(password);
+      setSupervisorAccountType(isSupportStudent ? 'support_student' : 'supervisor');
       setSupervisorDegree(liveDegree);
       setSupervisorFeatures(liveFeatures);
 
@@ -1543,6 +1673,7 @@ export default function AttendancePage() {
       setSupervisorLoggedIn(false);
       setSupervisorFeatures([]);
       setSupervisorDegree('');
+      setSupervisorAccountType(null);
       setSelectedFeature(null);
       setSupervisorPassword('');
       setNotice('تعذر التحقق من الجلسة. سجّل الدخول مجددًا.');
@@ -1557,6 +1688,7 @@ export default function AttendancePage() {
 
     if (nextUsername) {
       const stored = JSON.parse(window.localStorage.getItem(supervisorSessionStorageKey) || '{}') as Partial<StoredSupervisorSession>;
+      setSupervisorAccountType(stored.accountType ?? 'supervisor');
       const nextSelectedFeature = stored.selectedFeature && nextFeatures.includes(stored.selectedFeature) ? stored.selectedFeature : null;
       setSelectedFeature(nextSelectedFeature);
       window.localStorage.setItem(supervisorSessionStorageKey, JSON.stringify({
@@ -1608,6 +1740,7 @@ export default function AttendancePage() {
 
   useEffect(() => {
     if (!sessionActive || !selectedCourse || !selectedClass || !students.length) return;
+    if (activeSession?.sessionDate && activeSession.sessionDate < getLocalDate()) return;
     let cancelled = false;
     let loadingCheckIns = false;
 
@@ -1615,11 +1748,12 @@ export default function AttendancePage() {
       if (loadingCheckIns) return;
       loadingCheckIns = true;
       try {
-        const today = new Date().toISOString().slice(0, 10);
+        const attendanceDate = activeSession?.sessionDate ?? new Date().toISOString().slice(0, 10);
         const { data, error } = await supabase.from(tableCandidates.attendance[0]).select('*')
           .eq('المادة', selectedCourse)
           .eq('الفئة', selectedClass)
-          .eq('التاريخ', today);
+          .eq('التاريخ', attendanceDate)
+          .eq('session_id', activeSession?.id ?? '');
         if (error) throw error;
         if (cancelled || !Array.isArray(data)) return;
 
@@ -1666,7 +1800,7 @@ export default function AttendancePage() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [sessionActive, selectedCourse, selectedClass, students]);
+  }, [sessionActive, selectedCourse, selectedClass, students, activeSession?.id, activeSession?.sessionDate]);
 
   useEffect(() => {
     const syncPendingAttendance = async () => {
@@ -1690,8 +1824,299 @@ export default function AttendancePage() {
     }
   };
 
+  const openSessionDetails = async (session: RecentAttendanceSession) => {
+    setSessionDetailsLoading(true);
+    try {
+      const { data: attendanceRows, error: attendanceError } = await supabase
+        .from('الحضور')
+        .select('*')
+        .eq('session_id', session.id);
+      if (attendanceError) throw attendanceError;
+      const records = (attendanceRows ?? []).map((row) => {
+        const record = row as Record<string, unknown>;
+        return {
+          studentId: normalizeText(record['الرقم الجامعي'] ?? record.student_id),
+          studentName: normalizeText(record['اسم الطالب'] ?? record.student_name),
+          status: normalizeText(record['الحالة'] ?? record.status),
+          time: normalizeText(record['الوقت'] ?? record.time),
+          absenceReason: normalizeText(record['تفاصيل الغياب'] ?? record['التفاصيل'] ?? record.details),
+        };
+      }).sort((first, second) => first.studentName.localeCompare(second.studentName, 'ar'));
+      setSelectedSessionDetails({ session, records });
+    } catch (error) {
+      console.error('Session details load failed:', error);
+      setNotice('تعذر تحميل تفاصيل هذه الجلسة.');
+    } finally {
+      setSessionDetailsLoading(false);
+    }
+  };
+
+  const downloadAttendanceSessionsExcel = async () => {
+    if (supervisorDegree !== '1') return;
+    if (attendanceExportScope === 'course' && !attendanceExportCourse) {
+      setNotice('اختر المادة التي تريد تنزيل جلساتها.');
+      return;
+    }
+    if (attendanceExportScope === 'session' && !attendanceExportSessionId) {
+      setNotice('اختر الجلسة التي تريد تنزيلها.');
+      return;
+    }
+
+    setAttendanceExporting(true);
+    try {
+      const response = await fetch('/api/supervisor/attendance-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'export',
+          scope: attendanceExportScope,
+          course: attendanceExportCourse,
+          sessionId: attendanceExportSessionId,
+          username: supervisorUsername,
+          password: supervisorPassword,
+        }),
+      });
+      const result = await response.json() as {
+        success?: boolean;
+        error?: string;
+        sessions?: Record<string, unknown>[];
+        records?: Record<string, unknown>[];
+      };
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'تعذر تجهيز ملف جلسات الحضور.');
+      }
+
+      const sessions = (result.sessions ?? [])
+        .map(normalizeSessionRow)
+        .filter((session): session is RecentAttendanceSession => Boolean(session));
+      if (!sessions.length) {
+        setNotice('لا توجد جلسات محفوظة ضمن نطاق التصدير المحدد.');
+        return;
+      }
+
+      const recordsBySession = new Map<string, AttendanceSessionDetailRecord[]>();
+      for (const rawRecord of result.records ?? []) {
+        const sessionId = normalizeText(rawRecord.session_id ?? rawRecord['معرف الجلسة']);
+        if (!sessionId) continue;
+        const record = {
+          studentId: normalizeText(rawRecord['الرقم الجامعي'] ?? rawRecord.student_id),
+          studentName: normalizeText(rawRecord['اسم الطالب'] ?? rawRecord.student_name),
+          status: normalizeText(rawRecord['الحالة'] ?? rawRecord.status),
+          time: normalizeText(rawRecord['الوقت'] ?? rawRecord.time),
+          absenceReason: normalizeText(rawRecord['تفاصيل الغياب'] ?? rawRecord['التفاصيل'] ?? rawRecord.details),
+        };
+        const sessionRecords = recordsBySession.get(sessionId) ?? [];
+        sessionRecords.push(record);
+        recordsBySession.set(sessionId, sessionRecords);
+      }
+
+      const isPresent = (status: string) => ['حاضر', 'present'].includes(status.trim().toLocaleLowerCase());
+      const isAbsent = (status: string) => ['غائب', 'absent'].includes(status.trim().toLocaleLowerCase());
+      const statusLabel = (status: string) => isPresent(status) ? 'حاضر' : isAbsent(status) ? 'غائب' : status || 'غير محدد';
+      const ExcelJS = await import('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'بوابة المعهد التقاني لطب الأسنان';
+      workbook.created = new Date();
+      const summarySheet = workbook.addWorksheet('ملخص الجلسات', {
+        views: [{ state: 'frozen', ySplit: 1, rightToLeft: true }],
+        pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1 },
+      });
+      summarySheet.columns = [
+        { header: 'معرف الجلسة', key: 'sessionId', width: 38 },
+        { header: 'المادة', key: 'course', width: 28 },
+        { header: 'الفئة', key: 'classValue', width: 14 },
+        { header: 'التاريخ', key: 'date', width: 16 },
+        { header: 'المشرف', key: 'supervisor', width: 22 },
+        { header: 'عدد الطلاب المسجلين', key: 'total', width: 20 },
+        { header: 'عدد الحضور', key: 'present', width: 16 },
+        { header: 'عدد الغياب', key: 'absent', width: 16 },
+      ];
+
+      const recordsSheet = workbook.addWorksheet('سجلات الحضور', {
+        views: [{ state: 'frozen', ySplit: 1, rightToLeft: true }],
+        pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1 },
+      });
+      recordsSheet.columns = [
+        { header: 'معرف الجلسة', key: 'sessionId', width: 38 },
+        { header: 'المادة', key: 'course', width: 28 },
+        { header: 'الفئة', key: 'classValue', width: 14 },
+        { header: 'التاريخ', key: 'date', width: 16 },
+        { header: 'اسم الطالب', key: 'studentName', width: 28 },
+        { header: 'الرقم الجامعي', key: 'studentId', width: 18 },
+        { header: 'الحالة', key: 'status', width: 16 },
+        { header: 'وقت التسجيل', key: 'time', width: 20 },
+        { header: 'تفاصيل الغياب', key: 'absenceReason', width: 24 },
+      ];
+
+      for (const session of sessions) {
+        const sessionRecords = (recordsBySession.get(session.id) ?? [])
+          .slice()
+          .sort((first, second) => first.studentName.localeCompare(second.studentName, 'ar'));
+        const presentCount = sessionRecords.filter((record) => isPresent(record.status)).length;
+        const absentCount = sessionRecords.filter((record) => isAbsent(record.status)).length;
+        summarySheet.addRow({
+          sessionId: session.id,
+          course: session.course,
+          classValue: session.classValue,
+          date: session.sessionDate,
+          supervisor: session.supervisor,
+          total: sessionRecords.length,
+          present: presentCount,
+          absent: absentCount,
+        });
+        for (const record of sessionRecords) {
+          recordsSheet.addRow({
+            sessionId: session.id,
+            course: session.course,
+            classValue: session.classValue,
+            date: session.sessionDate,
+            studentName: record.studentName || record.studentId,
+            studentId: record.studentId,
+            status: statusLabel(record.status),
+            time: record.time,
+            absenceReason: record.absenceReason,
+          });
+        }
+      }
+
+      for (const worksheet of [summarySheet, recordsSheet]) {
+        worksheet.getRow(1).height = 30;
+        worksheet.getRow(1).eachCell((cell) => {
+          cell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFB99A5A' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        });
+        worksheet.eachRow((row, rowNumber) => {
+          if (rowNumber === 1) return;
+          row.height = 24;
+          row.eachCell((cell) => {
+            cell.font = { name: 'Arial', size: 11, color: { argb: 'FF312B20' } };
+            cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+            cell.border = { bottom: { style: 'hair', color: { argb: 'FFE8DFCA' } } };
+          });
+        });
+        worksheet.autoFilter = {
+          from: 'A1',
+          to: `${worksheet === summarySheet ? 'H' : 'I'}1`,
+        };
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const exportLabel = attendanceExportScope === 'session'
+        ? `${sessions[0].course}-${sessions[0].sessionDate}-${sessions[0].classValue}`
+        : attendanceExportScope === 'course' ? attendanceExportCourse : 'كل-المواد';
+      const safeExportLabel = exportLabel.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, '-');
+      link.href = url;
+      link.download = `جلسات-الحضور-${safeExportLabel}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(`تم تنزيل ${sessions.length} جلسة محفوظة في ملف Excel.`);
+    } catch (error) {
+      console.error('Attendance sessions export failed:', error);
+      setNotice(error instanceof Error ? error.message : 'تعذر تنزيل جلسات الحضور.');
+    } finally {
+      setAttendanceExporting(false);
+    }
+  };
+
+  const printSelectedAttendanceSession = () => {
+    if (!selectedSessionDetails) return;
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+      setNotice('تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.');
+      return;
+    }
+
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    } as Record<string, string>)[character] ?? character);
+    const { session, records } = selectedSessionDetails;
+    const presentCount = records.filter((record) => ['حاضر', 'present'].includes(record.status.trim().toLocaleLowerCase())).length;
+    const absentCount = records.filter((record) => ['غائب', 'absent'].includes(record.status.trim().toLocaleLowerCase())).length;
+    const tableRows = records.length
+      ? records.map((record, index) => {
+        const status = ['حاضر', 'present'].includes(record.status.trim().toLocaleLowerCase())
+          ? 'حاضر'
+          : ['غائب', 'absent'].includes(record.status.trim().toLocaleLowerCase()) ? 'غائب' : record.status || 'غير محدد';
+        return `<tr><td>${index + 1}</td><td>${escapeHtml(record.studentName || record.studentId)}</td><td>${escapeHtml(record.studentId)}</td><td>${escapeHtml(status)}</td><td>${escapeHtml(record.time)}</td><td>${escapeHtml(record.absenceReason)}</td></tr>`;
+      }).join('')
+      : '<tr><td colspan="6">لا توجد سجلات حضور مرتبطة بهذه الجلسة.</td></tr>';
+
+    const printWhenReady = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>كشف حضور - ${escapeHtml(session.course)}</title>
+          <style>
+            @page { size: A4 landscape; margin: 12mm; }
+            * { box-sizing: border-box; }
+            body { margin: 0; color: #29251d; font-family: Arial, sans-serif; direction: rtl; }
+            header { text-align: center; border-bottom: 3px solid #b99a5a; padding-bottom: 12px; }
+            header img { width: 82px; height: 82px; object-fit: contain; }
+            h1 { margin: 6px 0 2px; color: #5a4928; font-size: 20px; }
+            header p { margin: 0; color: #74684f; }
+            .session-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 20px; margin: 16px 0; }
+            .summary { display: flex; gap: 12px; margin: 12px 0 16px; }
+            .summary div { flex: 1; border: 1px solid #d9c99f; border-radius: 6px; padding: 9px; text-align: center; }
+            .summary strong { display: block; color: #6a5428; margin-bottom: 4px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #cfc7b5; padding: 7px 6px; text-align: right; }
+            th { background: #f0e8d5; color: #514326; }
+            tbody tr:nth-child(even) { background: #faf8f2; }
+            footer { margin-top: 20px; color: #74684f; font-size: 11px; text-align: left; }
+          </style>
+        </head>
+        <body>
+          <header>
+            <img src="${escapeHtml(`${window.location.origin}/institute-logo.png`)}" alt="شعار المعهد">
+            <h1>المعهد التقاني لطب الأسنان</h1>
+            <p>جامعة اللاذقية - كشف حضور وغياب</p>
+          </header>
+          <section class="session-info">
+            <div><strong>المادة:</strong> ${escapeHtml(session.course)}</div>
+            <div><strong>الفئة:</strong> ${escapeHtml(session.classValue)}</div>
+            <div><strong>التاريخ:</strong> ${escapeHtml(session.sessionDate)}</div>
+            <div><strong>المشرف:</strong> ${escapeHtml(session.supervisor)}</div>
+          </section>
+          <section class="summary">
+            <div><strong>عدد الطلاب المسجلين</strong>${records.length}</div>
+            <div><strong>عدد الحضور</strong>${presentCount}</div>
+            <div><strong>عدد الغياب</strong>${absentCount}</div>
+          </section>
+          <table>
+            <thead><tr><th>التسلسل</th><th>اسم الطالب</th><th>الرقم الجامعي</th><th>الحالة</th><th>وقت التسجيل</th><th>تفاصيل الغياب</th></tr></thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+          <footer>تم استخراج الكشف في ${escapeHtml(new Date().toLocaleString('ar-SY'))}</footer>
+        </body>
+      </html>`);
+    printWindow.document.close();
+    const logo = printWindow.document.querySelector('img');
+    if (logo && !logo.complete) {
+      logo.addEventListener('load', printWhenReady, { once: true });
+      logo.addEventListener('error', printWhenReady, { once: true });
+    } else {
+      window.setTimeout(printWhenReady, 100);
+    }
+  };
+
   const deleteAttendanceSession = async (session: RecentAttendanceSession) => {
-    if (supervisorDegree !== '1' || session.status === 'نشطة') return;
+    if (supervisorDegree !== '1') return;
     const confirmed = window.confirm(
       `هل تريد حذف جلسة ${session.course} للفئة ${session.classValue} نهائياً؟ سيتم حذف سجلات الحضور والغياب وإنذارات الغياب المرتبطة بهذه الجلسة فقط. السجلات القديمة غير المرتبطة بمعرّف الجلسة لن تُحذف.`
     );
@@ -1725,6 +2150,13 @@ export default function AttendancePage() {
           deletedWarnings: result.deletedWarnings ?? 0,
         },
       });
+      if (activeSession?.id === session.id) {
+        setActiveSession(null);
+        setSessionActive(false);
+        setStudents([]);
+        setAttendanceData({});
+        window.history.replaceState(null, '', '/attendance');
+      }
       setNotice(`تم حذف الجلسة وسجلاتها المرتبطة: ${result.deletedAttendance ?? 0} سجل حضور و${result.deletedWarnings ?? 0} إنذار.`);
       await Promise.all([refreshRecentSessions(), refreshAdminData()]);
     } catch (error) {
@@ -1926,6 +2358,104 @@ export default function AttendancePage() {
     supervisorUsername,
   ]);
 
+  const exportFilteredStudents = async () => {
+    const selectedColumns = Object.entries(studentExportColumns).filter(([, selected]) => selected);
+    if (!selectedColumns.length) {
+      setNotice('اختر عمودًا واحدًا على الأقل للتصدير.');
+      return;
+    }
+    setStudentExporting(true);
+    try {
+      const response = await fetch('/api/supervisor/student-operations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'list-students',
+          supervisorUsername,
+          supervisorPassword,
+          exportAll: true,
+          search: studentDirectorySearch,
+          className: studentClassFilter,
+          year: studentYearFilter,
+          section: studentSectionFilter,
+        }),
+      });
+      const result = await response.json() as { success?: boolean; error?: string; message?: string; students?: StudentRow[] };
+      if (!response.ok || !result.success) throw new Error(result.message ?? result.error ?? 'تعذر تجهيز ملف Excel.');
+
+      const ExcelJS = await import('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'بوابة المعهد التقاني لطب الأسنان';
+      workbook.created = new Date();
+      const worksheet = workbook.addWorksheet('قائمة الطلاب', {
+        views: [{ state: 'frozen', ySplit: 1, rightToLeft: true }],
+        pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1 },
+      });
+
+      const columnDefinitions: Record<keyof typeof studentExportColumns, { header: string; key: string; width: number }> = {
+        studentId: { header: 'الرقم الجامعي', key: 'studentId', width: 18 },
+        fullName: { header: 'اسم الطالب', key: 'fullName', width: 24 },
+        fatherName: { header: 'اسم الأب', key: 'fatherName', width: 20 },
+        surname: { header: 'الكنية', key: 'surname', width: 20 },
+        section: { header: 'القسم', key: 'section', width: 24 },
+        className: { header: 'الفئة', key: 'className', width: 14 },
+        year: { header: 'السنة الدراسية', key: 'year', width: 16 },
+        phone: { header: 'رقم الهاتف', key: 'phone', width: 20 },
+        email: { header: 'البريد الإلكتروني', key: 'email', width: 28 },
+        registrationType: { header: 'نوع التسجيل', key: 'registrationType', width: 18 },
+        note: { header: 'ملاحظة', key: 'note', width: 35 },
+        telegramChatId: { header: 'Chat ID تلجرام', key: 'telegramChatId', width: 20 },
+      };
+      worksheet.columns = selectedColumns.map(([key]) => columnDefinitions[key as keyof typeof studentExportColumns]);
+      const getValue = (student: StudentRow, key: keyof typeof studentExportColumns) => {
+        if (key === 'studentId') return String(student['الرقم الجامعي'] ?? student.id ?? '').trim();
+        if (key === 'fullName') return String(student['اسم الطالب'] ?? '').trim();
+        if (key === 'fatherName') return String(student['اسم الاب'] ?? '').trim();
+        if (key === 'surname') return String(student['الكنية'] ?? '').trim();
+        if (key === 'section') return String(student['القسم'] ?? '').trim();
+        if (key === 'className') return String(student['الفئة'] ?? '').trim() || 'بدون فئة';
+        if (key === 'year') return String(student['السنه الدراسية'] ?? '').trim();
+        if (key === 'phone') return String(student['رقم الهاتف'] ?? '').trim();
+        if (key === 'email') return String(student['البريد الإلكتروني'] ?? '').trim();
+        if (key === 'registrationType') return String(student['نوع التسجيل'] ?? '').trim();
+        if (key === 'note') return String(student['ملاحظة'] ?? '').trim();
+        return String(student.telegram_chat_id ?? student['telegram_chat_id'] ?? '').trim();
+      };
+      for (const student of result.students ?? []) {
+        worksheet.addRow(Object.fromEntries(selectedColumns.map(([key]) =>
+          [columnDefinitions[key as keyof typeof studentExportColumns].key, getValue(student, key as keyof typeof studentExportColumns)]
+        )));
+      }
+
+      worksheet.getRow(1).height = 30;
+      worksheet.getRow(1).eachCell((cell) => {
+        cell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      });
+      worksheet.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return;
+        row.height = 24;
+        row.eachCell((cell) => {
+          cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+        });
+      });
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `قائمة-الطلاب-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(`تم تنزيل Excel بجميع ${result.students?.length ?? 0} طالب مطابَق للتصفية.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'تعذر تنزيل قائمة الطلاب.');
+    } finally {
+      setStudentExporting(false);
+    }
+  };
+
   const refreshTeacherAccounts = useCallback(async () => {
     setTeacherAccountLoading(true);
     setTeacherAccountNotice('');
@@ -2105,12 +2635,16 @@ export default function AttendancePage() {
       subjects?: AcademicSubject[];
       classes?: AcademicClass[];
       schedule?: AcademicScheduleItem[];
+      students?: AcademicStudent[];
+      statuses?: AcademicStudentSubjectStatus[];
     };
     if (!response.ok || !result.success) {
       const messages: Record<string, string> = {
         'academic-management-server-key-missing': 'يجب إعداد مفتاح الخادم SUPABASE_SERVICE_ROLE_KEY.',
         'supervisor-credentials-invalid': 'تعذر التحقق من صلاحية المشرف.',
+        'supervisor-lookup-failed': 'تعذر التحقق من حساب المشرف أو الدعم.',
         'academic-management-load-failed': 'تعذر تحميل المدرسين والفئات والبرنامج. تأكد من تشغيل ملف supabase-academic-management.sql.',
+        'attendance-options-load-failed': 'تعذر تحميل المواد والفئات المسجلة. تحقق من إعداد الإدارة الأكاديمية.',
         'teacher-grades-load-failed': 'تعذر تحميل العلامات التي أدخلها المدرس. تحقق من إعداد جداول العلامات.',
         'teacher-grades-teacher-load-failed': 'تعذر التحقق من بيانات المدرس.',
         'teacher-grades-subjects-load-failed': 'تعذر تحميل مواد علامات المدرس.',
@@ -2144,11 +2678,14 @@ export default function AttendancePage() {
     setAcademicManagementLoading(true);
     setAcademicManagementNotice('');
     try {
-      const result = await academicManagementRequest({ action: 'list' });
+      const isAcademicAdmin = supervisorDegree === '1';
+      const result = await academicManagementRequest({ action: isAcademicAdmin ? 'list' : 'attendance-options' });
       setAcademicTeachers(result.teachers ?? []);
       setAcademicSubjects(result.subjects ?? []);
       setAcademicClasses(result.classes ?? []);
       setAcademicSchedule(result.schedule ?? []);
+      setAcademicStudents(result.students ?? []);
+      setAcademicStudentStatuses(result.statuses ?? []);
       setAcademicManagementNoticeType('success');
       const yearSubjects = (result.subjects ?? []).filter((item) => item.student_year === selectedYear);
       const yearClasses = (result.classes ?? []).filter((item) => item.student_year === selectedYear);
@@ -2158,12 +2695,15 @@ export default function AttendancePage() {
     } catch (error) {
       setAcademicManagementNoticeType('error');
       setAcademicManagementNotice(error instanceof Error ? error.message : 'تعذر تحميل البيانات الأكاديمية.');
+      setAcademicSubjects([]);
+      setAcademicClasses([]);
+      setAcademicManagementLoaded(false);
       return false;
     } finally {
       setAcademicManagementLoading(false);
     }
     return true;
-  }, [academicManagementRequest, selectedYear]);
+  }, [academicManagementRequest, selectedYear, supervisorDegree]);
 
   const toggleTeacherGrades = async (teacherId: string) => {
     if (expandedTeacherGradesId === teacherId) {
@@ -2229,6 +2769,19 @@ export default function AttendancePage() {
     }, 'تم حفظ المادة وربطها بالمدرس والسنة.')) {
       setSubjectDraft({ id: '', name: '', studentYear: 'أولى', teacherId: '' });
     }
+  };
+
+  const saveAcademicStudentStatus = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const score = studentStatusDraft.previousCourseworkScore.trim();
+    await runAcademicAction({
+      action: 'save-student-subject-status',
+      studentId: studentStatusDraft.studentId,
+      subjectId: studentStatusDraft.subjectId,
+      status: studentStatusDraft.status,
+      hasPreviousCoursework: studentStatusDraft.hasPreviousCoursework,
+      previousCourseworkScore: studentStatusDraft.hasPreviousCoursework && score ? Number(score) : null,
+    }, 'تم حفظ حالة الطالب في المادة.');
   };
 
   const saveAcademicClass = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -3111,6 +3664,7 @@ export default function AttendancePage() {
           const features = getSupervisorFeatures('4');
           setSupervisorUsername(username);
           setSupervisorPassword(password);
+          setSupervisorAccountType('support_student');
           setSupervisorDegree('4');
           setSupervisorFeatures(features);
           setSelectedFeature(null);
@@ -3161,6 +3715,7 @@ export default function AttendancePage() {
       }
       setSupervisorLoggedIn(true);
       setSupervisorFeatures(features);
+      setSupervisorAccountType('supervisor');
       setSupervisorDegree(getSupervisorDegree(row));
       if (rememberSupervisorCredentials) {
         window.localStorage.setItem(rememberedSupervisorUsernameKey, username);
@@ -3212,33 +3767,191 @@ export default function AttendancePage() {
 
     return { total, present, absent, pending };
   }, [attendanceData]);
+  const canRecordHistoricalAttendance = supervisorDegree === '1' || supervisorAccountType === 'support_student';
+
+  const resumeAttendanceSession = useCallback(async (sessionId: string) => {
+    const response = await fetch('/api/supervisor/attendance-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'resume',
+        sessionId,
+        username: supervisorUsername,
+        password: supervisorPassword,
+      }),
+    });
+    const result = await response.json() as {
+      success?: boolean;
+      error?: string;
+      session?: Record<string, unknown>;
+      draft?: Record<string, AttendanceEntry>;
+    };
+    if (!response.ok || !result.success || !result.session) {
+      throw new Error(result.error || 'تعذر استئناف جلسة الحضور.');
+    }
+
+    const session = normalizeSessionRow(result.session);
+    if (!session) throw new Error('بيانات الجلسة غير مكتملة.');
+    const rows = await fetchStudentsByClass(session.classValue, session.studentYear);
+    writeCachedStudents(session.classValue, session.studentYear, rows);
+    let draft = result.draft ?? {};
+    try {
+      const snapshot = JSON.parse(window.localStorage.getItem(activeAttendanceSnapshotKey) || 'null') as {
+        session?: RecentAttendanceSession;
+        attendanceData?: Record<string, AttendanceEntry>;
+      } | null;
+      if (snapshot?.session?.id === session.id && snapshot.attendanceData) {
+        draft = { ...draft, ...snapshot.attendanceData };
+      }
+    } catch (error) {
+      console.error('Local attendance draft fallback failed:', error);
+    }
+    const attendanceByStudent = rows.reduce<Record<string, AttendanceEntry>>((map, student) => {
+      const studentId = getStudentIdentifier(student);
+      if (!studentId) return map;
+      const savedEntry = draft[studentId];
+      map[studentId] = savedEntry && ['pending', 'present', 'absent'].includes(savedEntry.status)
+        ? { ...savedEntry, id: studentId, name: getFullStudentName(student), year: normalizeText(student['السنه الدراسية']), saved: false }
+        : {
+          id: studentId,
+          name: getFullStudentName(student),
+          status: 'pending',
+          timestamp: null,
+          year: normalizeText(student['السنه الدراسية']),
+        };
+      return map;
+    }, {});
+
+    setSelectedCourse(session.course);
+    setSelectedClass(session.classValue);
+    setSelectedYear(session.studentYear);
+    setSelectedAttendanceDate(session.sessionDate);
+    setHistoricalAttendanceMode(session.isPaperImport || session.sessionDate < getLocalDate());
+    setStudents(rows);
+    setAttendanceData(attendanceByStudent);
+    setActiveSession({ ...session, status: 'نشطة', endedAt: '' });
+    setEditGraceUntil(null);
+    setSessionActive(true);
+    setSelectedFeature('attendance');
+    window.history.replaceState(null, '', `/attendance/${encodeURIComponent(session.id)}`);
+    void loadRecentAttendanceSessions().then(setRecentSessions).catch((error: unknown) => {
+      console.error('Recent attendance sessions load failed:', getSupabaseErrorText(error));
+    });
+    setNotice('تم استئناف الجلسة وحالة حضور الطلاب من آخر نقطة محفوظة.');
+  }, [supervisorUsername, supervisorPassword]);
+
+  useEffect(() => {
+    const sessionId = new URLSearchParams(window.location.search).get('sessionId')?.trim() ?? '';
+    if (!sessionId || !supervisorLoggedIn || !supervisorFeatures.includes('attendance')
+      || handledSessionLinkRef.current === sessionId) return;
+
+    handledSessionLinkRef.current = sessionId;
+    setLoading(true);
+    void resumeAttendanceSession(sessionId)
+      .catch((error: unknown) => {
+        console.error('Attendance session link restore failed:', error);
+        setNotice(error instanceof Error ? error.message : 'تعذر استئناف الجلسة.');
+      })
+      .finally(() => setLoading(false));
+  }, [supervisorLoggedIn, supervisorFeatures, resumeAttendanceSession]);
+
+  useEffect(() => {
+    if (!activeSession || activeSession.status !== 'نشطة' || !supervisorLoggedIn || !students.length) return;
+    const saveDraft = () => {
+      attendanceDraftSyncRef.current = attendanceDraftSyncRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          const response = await fetch('/api/supervisor/attendance-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'save_draft',
+              sessionId: activeSession.id,
+              username: supervisorUsername,
+              password: supervisorPassword,
+              draft: attendanceData,
+            }),
+          });
+          if (!response.ok) {
+            const result = await response.json() as { error?: string };
+            throw new Error(result.error || `HTTP ${response.status}`);
+          }
+        })
+        .catch((error: unknown) => console.error('Attendance draft sync failed:', error));
+    };
+    const timer = window.setTimeout(() => { void saveDraft(); }, 250);
+    window.addEventListener('online', saveDraft);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', saveDraft);
+    };
+  }, [activeSession, attendanceData, supervisorLoggedIn, supervisorUsername, supervisorPassword, students.length]);
 
   const startSession = async () => {
     if (loading || sessionActive) return;
-    if (supervisorDegree === '4' && !isAttendanceBusinessHours()) {
+    if (supervisorDegree === '4' && !isAttendanceBusinessHours()
+      && !(supervisorAccountType === 'support_student' && historicalAttendanceMode)) {
       setNotice('تسجيل الحضور لمشرفي الدرجة الرابعة متاح من الأحد إلى الخميس، من 08:00 حتى 14:00 بتوقيت دمشق فقط.');
+      return;
+    }
+    if (!academicManagementLoaded) {
+      setNotice(academicManagementLoading
+        ? 'انتظر حتى تكتمل قائمة المواد والفئات.'
+        : 'تعذر تحميل قائمة المواد المسجلة. حدّث القائمة ثم أعد المحاولة.');
       return;
     }
     if (!selectedCourse || !selectedClass) {
       setNotice('يرجى اختيار المادة والفئة أولاً');
       return;
     }
+    if (!academicSubjects.some((subject) => subject.student_year === selectedYear && subject.name === selectedCourse)) {
+      setNotice('المادة المختارة غير موجودة ضمن المواد المسجلة لهذه السنة.');
+      return;
+    }
+    if (historicalAttendanceMode && !canRecordHistoricalAttendance) {
+      setNotice('ترحيل الحضور السابق متاح لمشرف الدرجة الأولى وقسم الدعم فقط.');
+      return;
+    }
+
+    const attendanceDate = historicalAttendanceMode
+      ? selectedAttendanceDate
+      : new Date().toISOString().slice(0, 10);
+    const parsedAttendanceDate = new Date(`${attendanceDate}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(attendanceDate)
+      || Number.isNaN(parsedAttendanceDate.getTime())
+      || parsedAttendanceDate.toISOString().slice(0, 10) !== attendanceDate
+      || attendanceDate > getLocalDate()) {
+      setNotice('اختر تاريخاً صحيحاً لا يتجاوز تاريخ اليوم.');
+      return;
+    }
 
     setLoading(true);
-    let openedSessionId: string | null = null;
     try {
-      const created = await createAttendanceSession(selectedCourse, selectedClass, supervisorUsername, selectedYear);
-      if (created.error || !created.session) {
-        const message = getSupabaseErrorText(created.error);
-        const lowerMessage = message.toLowerCase();
-        setNotice(lowerMessage.includes('does not exist') || lowerMessage.includes('relation')
-          ? 'يجب إنشاء جدول جلسات الحضور في Supabase أولاً لمنع فتح جلسات متزامنة.'
-          : lowerMessage.includes('duplicate') || lowerMessage.includes('unique') || lowerMessage.includes('23505')
-            ? 'لا يمكن فتح الجلسة: يوجد مشرف آخر يسجل الحضور للمادة والفئة نفسها حالياً.'
-          : `تعذر فتح جلسة الحضور: ${message}`);
+      const { data: todayRows, error: todayError } = await supabase.from(tableCandidates.sessions[0])
+        .select('*')
+        .eq('session_date', attendanceDate);
+      if (todayError) throw todayError;
+      const sameDaySessions = (todayRows ?? [])
+        .map((row) => normalizeSessionRow(row as Record<string, unknown>))
+        .filter((session): session is RecentAttendanceSession => Boolean(session))
+        .filter((session) => session.course === selectedCourse
+          && normalizeClassValue(session.classValue) === normalizeClassValue(selectedClass));
+      const existingSession = sameDaySessions.find((session) => normalizeSupervisorValue(session.supervisor) === normalizeSupervisorValue(supervisorUsername))
+        ?? sameDaySessions.find((session) => session.status === 'نشطة')
+        ?? sameDaySessions.sort((first, second) => Date.parse(second.startedAt) - Date.parse(first.startedAt))[0];
+
+      if (existingSession) {
+        if (existingSession.status === 'محفوظة') {
+          setNotice(`تم حفظ حضور هذه المادة والفئة بتاريخ ${attendanceDate} بالفعل؛ لا يمكن بدء جلسة ثانية.`);
+          return;
+        }
+        if (normalizeSupervisorValue(existingSession.supervisor) !== normalizeSupervisorValue(supervisorUsername)) {
+          setNotice(`هذه الجلسة محجوزة للمشرف ${existingSession.supervisor} حتى يستأنفها أو تُحذف من مشرف الدرجة الأولى.`);
+          return;
+        }
+        await resumeAttendanceSession(existingSession.id);
         return;
       }
-      openedSessionId = created.session.id;
 
       let rows: StudentRow[];
       try {
@@ -3249,11 +3962,27 @@ export default function AttendancePage() {
         if (!rows.length) throw error;
         setNotice('تعذر الاتصال مؤقتاً، تم تحميل آخر قائمة طلاب محفوظة محلياً.');
       }
-
       if (!rows.length) {
-        await closeAttendanceSession(created.session.id);
-        setActiveSession(null);
         setNotice('لا يوجد طلاب مسجلون في هذه الفئة والسنة المحددة');
+        return;
+      }
+
+      const created = await createAttendanceSession(
+        selectedCourse,
+        selectedClass,
+        supervisorUsername,
+        selectedYear,
+        attendanceDate,
+        historicalAttendanceMode,
+      );
+      if (created.error || !created.session) {
+        const message = getSupabaseErrorText(created.error);
+        const lowerMessage = message.toLowerCase();
+        setNotice(lowerMessage.includes('does not exist') || lowerMessage.includes('relation')
+          ? 'يجب إنشاء جدول جلسات الحضور في Supabase أولاً لمنع فتح جلسات متزامنة.'
+          : lowerMessage.includes('duplicate') || lowerMessage.includes('unique') || lowerMessage.includes('23505')
+            ? 'لا يمكن فتح الجلسة: يوجد مشرف آخر يسجل الحضور للمادة والفئة نفسها حالياً.'
+          : `تعذر فتح جلسة الحضور: ${message}`);
         return;
       }
 
@@ -3274,15 +4003,24 @@ export default function AttendancePage() {
       setAttendanceData(map);
       setSessionActive(true);
       setActiveSession(created.session);
+      setSelectedAttendanceDate(attendanceDate);
+      window.history.replaceState(null, '', `/attendance/${encodeURIComponent(created.session.id)}`);
+      void refreshRecentSessions();
       writeAuditLog({
         action: 'attendance_session_started',
         userType: 'supervisor',
         username: supervisorUsername,
-        details: { course: selectedCourse, classValue: selectedClass, year: selectedYear, studentCount: rows.length },
+        details: {
+          course: selectedCourse,
+          classValue: selectedClass,
+          year: selectedYear,
+          attendanceDate,
+          historicalImport: historicalAttendanceMode,
+          studentCount: rows.length,
+        },
       });
       setNotice(`تم بدء جلسة الحضور للفئة ${selectedClass} في مادة ${selectedCourse}`);
     } catch (error) {
-      if (openedSessionId) await closeAttendanceSession(openedSessionId);
       const message = getSupabaseErrorText(error);
       console.error('Attendance fetch failed:', message);
       setNotice(`حدث خطأ أثناء جلب الطلاب من قاعدة البيانات: ${message}`);
@@ -3293,7 +4031,8 @@ export default function AttendancePage() {
 
   const updateStudentStatus = async (student: StudentRow, status: AttendanceStatus, absenceReason?: AbsenceReason) => {
     const inEditGrace = editGraceUntil !== null && editGraceUntil > Date.now();
-    if (!inEditGrace && supervisorDegree === '4' && !isAttendanceBusinessHours()) {
+    if (!inEditGrace && supervisorDegree === '4' && !isAttendanceBusinessHours()
+      && !(supervisorAccountType === 'support_student' && activeSession?.isPaperImport)) {
       setNotice('انتهت ساعات تسجيل الحضور لمشرفي الدرجة الرابعة. لم يتم تسجيل أي تغيير.');
       return;
     }
@@ -3664,33 +4403,44 @@ export default function AttendancePage() {
     }
   };
 
-  const resetSession = () => {
-    const pendingStudents = students.filter((student) => {
-      const studentId = getStudentIdentifier(student);
-      return attendanceData[studentId]?.status !== 'present' && attendanceData[studentId]?.status !== 'absent';
-    });
-
-    if (pendingStudents.length > 0) {
-      setNotice(`لا يمكن إغلاق الجلسة بعد. يجب تسجيل كل الطلاب أولاً: بقي ${pendingStudents.length} طالب بانتظار التسجيل.`);
-      return;
+  const resetSession = async () => {
+    let draftSyncFailed = false;
+    if (activeSession) {
+      try {
+        await attendanceDraftSyncRef.current.catch(() => undefined);
+        const response = await fetch('/api/supervisor/attendance-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save_draft',
+            sessionId: activeSession.id,
+            username: supervisorUsername,
+            password: supervisorPassword,
+            draft: attendanceData,
+          }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      } catch (error) {
+        draftSyncFailed = true;
+        console.error('Attendance draft save before leaving failed:', error);
+      }
     }
-
     attendanceToneCleanupRef.current?.();
-    if (activeSession) void closeAttendanceSession(activeSession.id);
-    setAttendanceData({});
-    setStudents([]);
     setSessionActive(false);
-    setActiveSession(null);
     setAttendanceChallengeQr('');
     setShowAttendanceChallengeQr(false);
     setAudioChallengeStatus('');
-    setNotice('تم إلغاء الجلسة بنجاح');
+    window.history.replaceState(null, '', '/attendance');
+    setNotice(draftSyncFailed
+      ? 'تم إيقاف العرض مؤقتاً والجلسة باقية. تعذر رفع آخر تغييرات للخادم؛ ستبقى محفوظة على هذا الجهاز وتتم إعادة المزامنة عند عودة الاتصال.'
+      : 'تم إيقاف العرض مؤقتاً. بقيت الجلسة محجوزة ويمكن استئنافها من رابط الجلسة دون فقدان البيانات.');
   };
 
   const saveSession = async () => {
     if (saveInProgressRef.current || loading || pendingAttendanceFlushInProgress) return;
     const inEditGrace = editGraceUntil !== null && editGraceUntil > Date.now();
-    if (!inEditGrace && supervisorDegree === '4' && !isAttendanceBusinessHours()) {
+    if (!inEditGrace && supervisorDegree === '4' && !isAttendanceBusinessHours()
+      && !(supervisorAccountType === 'support_student' && activeSession?.isPaperImport)) {
       setNotice('حفظ الحضور لمشرفي الدرجة الرابعة متاح فقط خلال ساعات الدوام الرسمية.');
       return;
     }
@@ -3761,6 +4511,7 @@ export default function AttendancePage() {
             status: 'pending',
             supervisor: supervisorUsername,
             queuedAt: new Date().toISOString(),
+            attendanceDate: activeSession?.sessionDate,
             sessionId: activeSession?.id,
           });
           continue;
@@ -3775,6 +4526,7 @@ export default function AttendancePage() {
           absenceReason: entry.absenceReason || 'غياب مبرر',
           supervisor: supervisorUsername,
           queuedAt: new Date().toISOString(),
+          attendanceDate: activeSession?.sessionDate,
           sessionId: activeSession?.id,
         });
 
@@ -3788,6 +4540,7 @@ export default function AttendancePage() {
             absenceReason: entry.absenceReason || 'غياب مبرر',
             supervisor: supervisorUsername,
             queuedAt: new Date().toISOString(),
+            attendanceDate: activeSession?.sessionDate,
             sessionId: activeSession?.id,
           });
         }
@@ -3802,6 +4555,7 @@ export default function AttendancePage() {
             absenceReason: '',
             supervisor: supervisorUsername,
             queuedAt: new Date().toISOString(),
+            attendanceDate: activeSession?.sessionDate,
             sessionId: activeSession?.id,
           });
         }
@@ -3830,6 +4584,11 @@ export default function AttendancePage() {
         attendanceToneCleanupRef.current?.();
         if (activeSession) await closeSavedAttendanceSession(activeSession.id);
         if (inEditGrace) {
+          setActiveSession((current) => current ? {
+            ...current,
+            status: 'محفوظة',
+            endedAt: new Date().toISOString(),
+          } : current);
           setAttendanceData((current) => Object.fromEntries(
             Object.entries(current).map(([studentId, entry]) => [studentId, { ...entry, saved: true }])
           ));
@@ -3839,7 +4598,7 @@ export default function AttendancePage() {
           setEditGraceUntil(graceUntil);
           setActiveSession((current) => current ? {
             ...current,
-            status: 'منتهية',
+            status: 'محفوظة',
             endedAt: new Date().toISOString(),
           } : current);
           setAttendanceData((current) => Object.fromEntries(
@@ -3847,13 +4606,23 @@ export default function AttendancePage() {
           ));
           setNotice('تم إغلاق الحضور وحفظ البيانات. يمكنك التعديل والإضافة والحذف لمدة عشر دقائق.');
         }
+        setSessionActive(false);
+        window.history.replaceState(null, '', '/attendance');
         await refreshRecentSessions();
       }
       writeAuditLog({
         action: 'attendance_session_saved',
         userType: 'supervisor',
         username: supervisorUsername,
-        details: { course: selectedCourse, classValue: selectedClass, savedRecords, savedWarnings, failedJobs: failedJobs.length },
+        details: {
+          course: selectedCourse,
+          classValue: selectedClass,
+          attendanceDate: activeSession?.sessionDate,
+          historicalImport: Boolean(activeSession && (activeSession.isPaperImport || activeSession.sessionDate < getLocalDate())),
+          savedRecords,
+          savedWarnings,
+          failedJobs: failedJobs.length,
+        },
       });
     } catch (error) {
       console.error('[attendance][saveSession] fatal save error:', error);
@@ -3867,6 +4636,11 @@ export default function AttendancePage() {
 
   const currentCourseText = selectedCourse || 'غير محدد';
   const currentClassText = selectedClass || 'غير محدد';
+  const isHistoricalSession = Boolean(activeSession
+    && (activeSession.isPaperImport || activeSession.sessionDate < getLocalDate()));
+  const exportableAttendanceSessions = recentSessions.filter((session) => session.status === 'محفوظة');
+  const exportableAttendanceCourses = [...new Set(exportableAttendanceSessions.map((session) => session.course))]
+    .sort((first, second) => first.localeCompare(second, 'ar'));
 
   return (
     <main className="attendance-shell" dir="rtl">
@@ -3881,12 +4655,9 @@ export default function AttendancePage() {
                   await refreshSupervisorSessionFromDatabase(supervisorUsername);
                 }
                 attendanceToneCleanupRef.current?.();
-                if (activeSession) void closeAttendanceSession(activeSession.id);
                 setSelectedFeature(null);
                 setSessionActive(false);
-                setStudents([]);
-                setAttendanceData({});
-                setActiveSession(null);
+                window.history.replaceState(null, '', '/attendance');
                 setNotice('تمت العودة إلى صفحة وظائف المشرفين.');
               }}
             >
@@ -3933,7 +4704,6 @@ export default function AttendancePage() {
               className="back-link"
               onClick={() => {
                 attendanceToneCleanupRef.current?.();
-                if (activeSession) void closeAttendanceSession(activeSession.id);
                 writeAuditLog({
                   action: 'supervisor_logout',
                   userType: 'supervisor',
@@ -3945,10 +4715,14 @@ export default function AttendancePage() {
                   },
                 });
                 window.localStorage.removeItem(supervisorSessionStorageKey);
+                handledSessionLinkRef.current = '';
+                window.history.replaceState(null, '', '/attendance');
                 setSupervisorLoggedIn(false);
+                setSessionActive(false);
                 setSupervisorUsername('');
                 setSupervisorPassword('');
                 setSupervisorFeatures([]);
+                setSupervisorAccountType(null);
                 setSupervisorDegree('');
                 setSelectedFeature(null);
                 setSelectedAdminStudentId('');
@@ -4140,23 +4914,31 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   className="supervisor-feature-card"
-                  disabled={supervisorDegree === '4' && !attendanceWindowOpen}
+                  disabled={supervisorDegree === '4' && supervisorAccountType !== 'support_student' && !attendanceWindowOpen}
                   onClick={() => {
-                    if (supervisorDegree === '4' && !isAttendanceBusinessHours()) {
+                    if (supervisorDegree === '4' && supervisorAccountType !== 'support_student' && !isAttendanceBusinessHours()) {
                       setNotice('تسجيل الحضور متاح من الأحد إلى الخميس، من 08:00 حتى 14:00 بتوقيت دمشق فقط.');
                       return;
                     }
                     setSelectedFeature('attendance');
+                    if (supervisorAccountType === 'support_student') {
+                      setHistoricalAttendanceMode(true);
+                      setSelectedAttendanceDate(getLocalDate());
+                    }
                     const stored = JSON.parse(window.localStorage.getItem(supervisorSessionStorageKey) || '{}') as StoredSupervisorSession;
                     window.localStorage.setItem(supervisorSessionStorageKey, JSON.stringify({ ...stored, selectedFeature: 'attendance' }));
                     writeAuditLog({ action: 'feature_opened', userType: 'supervisor', username: supervisorUsername, details: { feature: 'attendance' } });
-                    setNotice('تم فتح وظيفة تسجيل الحضور والغياب.');
+                    setNotice(supervisorAccountType === 'support_student'
+                      ? 'تم فتح ترحيل الحضور والغياب السابق.'
+                      : 'تم فتح وظيفة تسجيل الحضور والغياب.');
                   }}
                 >
                   <span className="feature-icon" aria-hidden="true">✓</span>
                   <span>
-                    <strong>الحضور والغياب</strong>
-                    <small>{supervisorDegree === '4' ? 'للدرجة الرابعة: الأحد إلى الخميس، 08:00 - 14:00' : 'إدارة جلسات الحضور وتسجيل حالة الطلاب'}</small>
+                    <strong>{supervisorAccountType === 'support_student' ? 'إضافة حضور وغياب سابقين' : 'الحضور والغياب'}</strong>
+                    <small>{supervisorAccountType === 'support_student'
+                      ? 'ترحيل سجلات الحضور الورقية حسب التاريخ والمادة والفئة'
+                      : supervisorDegree === '4' ? 'للدرجة الرابعة: الأحد إلى الخميس، 08:00 - 14:00' : 'إدارة جلسات الحضور وتسجيل حالة الطلاب'}</small>
                   </span>
                   <span className="feature-arrow" aria-hidden="true">←</span>
                 </button>
@@ -4591,6 +5373,64 @@ export default function AttendancePage() {
                     );
                   })}
                 </div>
+
+                <form className="teacher-account-card" onSubmit={(event) => void saveAcademicStudentStatus(event)}>
+                  <h2>حالة طالب في مادة السنة الأولى</h2>
+                  <label><span>الطالب</span>
+                    <select value={studentStatusDraft.studentId} onChange={(event) => setStudentStatusDraft((current) => ({ ...current, studentId: event.target.value }))} required>
+                      <option value="">اختر الطالب</option>
+                      {academicStudents.map((student) => <option key={student.id} value={student.id}>{student.name || 'طالب'} — {student.id} — السنة {student.year}</option>)}
+                    </select>
+                  </label>
+                  <label><span>المادة</span>
+                    <select value={studentStatusDraft.subjectId} onChange={(event) => setStudentStatusDraft((current) => ({ ...current, subjectId: event.target.value }))} required>
+                      <option value="">اختر المادة</option>
+                      {academicSubjects.filter((subject) => subject.student_year === 'أولى').map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+                    </select>
+                  </label>
+                  <label><span>حالة المادة</span>
+                    <select value={studentStatusDraft.status} onChange={(event) => setStudentStatusDraft((current) => ({ ...current, status: event.target.value as 'حامل' | 'مرفع' }))}>
+                      <option value="حامل">حامل</option>
+                      <option value="مرفع">مرفع</option>
+                    </select>
+                  </label>
+                  <label className="checkbox-label">
+                    <input type="checkbox" checked={studentStatusDraft.hasPreviousCoursework} onChange={(event) => setStudentStatusDraft((current) => ({ ...current, hasPreviousCoursework: event.target.checked, previousCourseworkScore: event.target.checked ? current.previousCourseworkScore : '' }))} />
+                    لديه درجة أعمال سابقة
+                  </label>
+                  {studentStatusDraft.hasPreviousCoursework && (
+                    <label><span>درجة الأعمال السابقة</span>
+                      <input type="number" min="0" max="1000" step="0.01" value={studentStatusDraft.previousCourseworkScore} onChange={(event) => setStudentStatusDraft((current) => ({ ...current, previousCourseworkScore: event.target.value }))} required />
+                    </label>
+                  )}
+                  <div className="student-directory-actions">
+                    <button type="submit" className="action-button primary" disabled={academicManagementSaving}>حفظ حالة الطالب</button>
+                  </div>
+                </form>
+
+                <div className="teacher-account-list">
+                  <article className="teacher-account-card">
+                    <div className="teacher-account-card-heading"><strong>الحالات المسجلة للمواد</strong><span>{academicStudentStatuses.length} حالة</span></div>
+                    {academicStudentStatuses.map((item) => {
+                      const student = academicStudents.find((candidate) => candidate.id === item.student_id);
+                      const subject = academicSubjects.find((candidate) => candidate.id === item.subject_id);
+                      return (
+                        <div className="teacher-grades-review-row" key={`${item.student_id}-${item.subject_id}`}>
+                          <strong>{student?.name || item.student_id}</strong>
+                          <span>الرقم الجامعي: {item.student_id}</span>
+                          <span>{subject?.name || 'مادة غير معروفة'} — {item.status}</span>
+                          <span>{item.has_previous_coursework ? `أعمال سابقة: ${item.previous_coursework_score ?? 'غير محددة'}` : 'لا توجد أعمال سابقة'}</span>
+                          <button type="button" className="action-button danger" onClick={() => void runAcademicAction({
+                            action: 'delete-student-subject-status',
+                            studentId: item.student_id,
+                            subjectId: item.subject_id,
+                          }, 'تم حذف حالة الطالب في المادة.')}>حذف الحالة</button>
+                        </div>
+                      );
+                    })}
+                    {!academicStudentStatuses.length && <p>لم تُسجل حالات حمل أو رفع بعد.</p>}
+                  </article>
+                </div>
               </>
             )}
           </section>
@@ -4894,7 +5734,7 @@ export default function AttendancePage() {
               void createStudentAccount();
             }}>
               <input value={newStudentForm['الرقم الجامعي'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'الرقم الجامعي': event.target.value })} placeholder="الرقم الجامعي" required />
-              <input value={newStudentForm['كلمة السر'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'كلمة السر': event.target.value })} placeholder="كلمة السر" type="text" />
+              <input value={newStudentForm['كلمة السر'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'كلمة السر': event.target.value })} placeholder="كلمة السر" type="password" autoComplete="new-password" />
               <input value={newStudentForm['اسم الطالب'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'اسم الطالب': event.target.value })} placeholder="اسم الطالب" required />
               <input value={newStudentForm['اسم الاب'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'اسم الاب': event.target.value })} placeholder="اسم الأب" required />
               <input value={newStudentForm['الكنية'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'الكنية': event.target.value })} placeholder="الكنية" required />
@@ -4989,6 +5829,42 @@ export default function AttendancePage() {
               </div>
             </div>
 
+            <div className="student-management-actions" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <button type="button" className="action-button" onClick={() => setShowStudentExportColumns((current) => !current)}>
+                {showStudentExportColumns ? 'إخفاء أعمدة Excel' : 'اختيار أعمدة Excel'}
+              </button>
+              <button type="button" className="action-button primary" onClick={() => void exportFilteredStudents()} disabled={studentExporting}>
+                {studentExporting ? 'جارٍ تجهيز Excel...' : 'تنزيل كل الطلاب حسب التصفية'}
+              </button>
+            </div>
+            {showStudentExportColumns && (
+              <div className="teacher-account-card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+                {([
+                  ['studentId', 'الرقم الجامعي'],
+                  ['fullName', 'اسم الطالب'],
+                  ['fatherName', 'اسم الأب'],
+                  ['surname', 'الكنية'],
+                  ['section', 'القسم'],
+                  ['className', 'الفئة'],
+                  ['year', 'السنة الدراسية'],
+                  ['phone', 'رقم الهاتف'],
+                  ['email', 'البريد الإلكتروني'],
+                  ['registrationType', 'نوع التسجيل'],
+                  ['note', 'ملاحظة'],
+                  ['telegramChatId', 'Chat ID تلجرام'],
+                ] as const).map(([key, label]) => (
+                  <label className="checkbox-label" key={key}>
+                    <input
+                      type="checkbox"
+                      checked={studentExportColumns[key]}
+                      onChange={(event) => setStudentExportColumns((current) => ({ ...current, [key]: event.target.checked }))}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            )}
+
             {['1', '2'].includes(supervisorDegree) && (
               <div className="student-management-actions">
                 <button type="button" className="action-button primary" onClick={() => setShowCreateStudentForm((state) => !state)}>
@@ -5003,7 +5879,7 @@ export default function AttendancePage() {
                 void createStudentAccount();
               }}>
                 <input value={newStudentForm['الرقم الجامعي'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'الرقم الجامعي': event.target.value })} placeholder="الرقم الجامعي" required />
-                <input value={newStudentForm['كلمة السر'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'كلمة السر': event.target.value })} placeholder="كلمة السر" type="text" />
+                <input value={newStudentForm['كلمة السر'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'كلمة السر': event.target.value })} placeholder="كلمة السر" type="password" autoComplete="new-password" />
                 <input value={newStudentForm['اسم الطالب'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'اسم الطالب': event.target.value })} placeholder="اسم الطالب" required />
                 <input value={newStudentForm['اسم الاب'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'اسم الاب': event.target.value })} placeholder="اسم الأب" required />
                 <input value={newStudentForm['الكنية'] ?? ''} onChange={(event) => setNewStudentForm({ ...newStudentForm, 'الكنية': event.target.value })} placeholder="الكنية" required />
@@ -5097,9 +5973,9 @@ export default function AttendancePage() {
                         {deletingStudentId === id ? 'جارٍ الحذف...' : 'حذف الحساب'}
                       </button>
                       {telegramEnabled && chatId ? (
-                        <button type="button" className="action-button" style={{ background: '#2563eb', color: '#fff' }} onClick={() => openStudentMessageComposer(student, 'telegram')}>إرسال تلجرام</button>
+                        <button type="button" className="action-button" style={{ background: 'var(--secondary-color)', color: '#fff' }} onClick={() => openStudentMessageComposer(student, 'telegram')}>إرسال تلجرام</button>
                       ) : email ? (
-                        <button type="button" className="action-button" style={{ background: '#0f766e', color: '#fff' }} onClick={() => openStudentMessageComposer(student, 'email')}>إرسال بريد إلكتروني</button>
+                        <button type="button" className="action-button" style={{ background: 'var(--secondary-color)', color: '#fff' }} onClick={() => openStudentMessageComposer(student, 'email')}>إرسال بريد إلكتروني</button>
                       ) : phone ? (
                         <a className="action-button student-call-button" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>اتصال بالطالب</a>
                       ) : (
@@ -5136,7 +6012,6 @@ export default function AttendancePage() {
                 <input value={editingStudentDraft['اسم الاب'] ?? ''} onChange={(event) => setEditingStudentDraft({ ...editingStudentDraft, 'اسم الاب': event.target.value })} placeholder="اسم الأب" required />
                 <input value={editingStudentDraft['الكنية'] ?? ''} onChange={(event) => setEditingStudentDraft({ ...editingStudentDraft, 'الكنية': event.target.value })} placeholder="الكنية" required />
                 <input value={editingStudentDraft['الرقم الجامعي'] ?? ''} onChange={(event) => setEditingStudentDraft({ ...editingStudentDraft, 'الرقم الجامعي': event.target.value })} placeholder="الرقم الجامعي" required />
-                <input value={editingStudentDraft['كلمة السر'] ?? ''} onChange={(event) => setEditingStudentDraft({ ...editingStudentDraft, 'كلمة السر': event.target.value })} placeholder="كلمة السر" type="text" />
                 <input value={editingStudentDraft['القسم'] ?? defaultStudentSection} onChange={(event) => setEditingStudentDraft({ ...editingStudentDraft, 'القسم': event.target.value })} placeholder="القسم" readOnly />
                 <select value={editingStudentDraft['الفئة'] ?? ''} onChange={(event) => setEditingStudentDraft({ ...editingStudentDraft, 'الفئة': event.target.value })}>
                   <option value="">بدون فئة</option>
@@ -5247,7 +6122,16 @@ export default function AttendancePage() {
 
         {supervisorLoggedIn && selectedFeature === 'supervisors' && (
           <section className="admin-dashboard-panel">
-            <div className="admin-dashboard-heading"><div><span className="feature-panel-kicker">إدارة الحسابات</span><h1>إدارة المشرفين</h1><p>يمكن للدرجة الأولى إنشاء الحسابات وتغيير الدرجات وكلمات المرور.</p></div><button type="button" className="action-button primary" onClick={() => void refreshAdminData()}>تحديث</button></div>
+            <div className="admin-dashboard-heading">
+              <div>
+                <span className="feature-panel-kicker">إدارة الحسابات</span>
+                <h1>إدارة المشرفين</h1>
+                <p>إضافة الحسابات وتعديل صلاحياتها وتحديث بيانات الدخول من مكان واحد.</p>
+              </div>
+              <button type="button" className="action-button primary" onClick={() => void refreshAdminData()}>
+                تحديث القائمة
+              </button>
+            </div>
             <form className="admin-supervisor-form" onSubmit={handleSupervisorFormSubmit}>
               <input value={supervisorForm.username} onChange={(event) => setSupervisorForm({ ...supervisorForm, username: event.target.value })} placeholder="اسم المستخدم" required />
               <input value={supervisorForm.password} onChange={(event) => setSupervisorForm({ ...supervisorForm, password: event.target.value })} placeholder={editingSupervisorId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} type="password" required={!editingSupervisorId} />
@@ -5399,14 +6283,16 @@ export default function AttendancePage() {
           </section>
         )}
 
-        {supervisorLoggedIn && selectedFeature === 'attendance' && supervisorDegree === '4' && !attendanceWindowOpen && (
+        {supervisorLoggedIn && selectedFeature === 'attendance' && supervisorDegree === '4'
+          && supervisorAccountType !== 'support_student' && !attendanceWindowOpen && (
           <section className="panel" role="status">
             <div className="panel-header"><span>تسجيل الحضور مغلق حالياً</span></div>
             <p>هذه الوظيفة لمشرفي الدرجة الرابعة متاحة من الأحد إلى الخميس، بين الساعة 08:00 والساعة 14:00 بتوقيت دمشق. لا يمكن تسجيل أو حفظ الحضور خارج هذه الساعات.</p>
           </section>
         )}
 
-        {supervisorLoggedIn && selectedFeature === 'attendance' && (supervisorDegree !== '4' || attendanceWindowOpen) && (
+        {supervisorLoggedIn && selectedFeature === 'attendance'
+          && (supervisorDegree !== '4' || attendanceWindowOpen || supervisorAccountType === 'support_student') && (
           <>
             <header className="attendance-header">
           <div className="attendance-header-inner">
@@ -5424,11 +6310,62 @@ export default function AttendancePage() {
 
         <div className="attendance-title">نظام الحضور والغياب الإلكتروني</div>
 
+        {supervisorLoggedIn && selectedFeature === 'attendance' && !sessionActive
+          && activeSession?.status === 'محفوظة'
+          && editGraceUntil !== null && editGraceUntil > Date.now()
+          && normalizeSupervisorValue(activeSession.supervisor) === normalizeSupervisorValue(supervisorUsername) && (
+            <section className="panel" role="status">
+              <div className="panel-header"><span>تم حفظ جلسة الحضور</span></div>
+              <p>
+                عُدت إلى الصفحة الرئيسية للحضور والغياب. يمكنك متابعة تعديل هذه الجلسة حتى{' '}
+                {new Date(editGraceUntil).toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' })}.
+                لا يمكن بدء جلسة جديدة خلال هذه المهلة حتى لا تُستبدل بيانات التعديل.
+              </p>
+              <button type="button" className="action-button primary" onClick={() => {
+                setSessionActive(true);
+                setNotice('تمت استعادة الجلسة المحفوظة. ما زال بإمكانك تعديلها ضمن المهلة المتاحة.');
+              }}>
+                متابعة تعديل الجلسة
+              </button>
+            </section>
+          )}
+
         {supervisorLoggedIn && selectedFeature === 'attendance' && !sessionActive && (
           <section className="panel">
             <div className="panel-header">
               <span>إعدادات الجلسة</span>
             </div>
+
+            {canRecordHistoricalAttendance && (
+              <section className="session-info" style={{ marginBottom: 18 }}>
+                <button
+                  type="button"
+                  className={historicalAttendanceMode ? 'action-button warning' : 'action-button'}
+                  onClick={() => setHistoricalAttendanceMode((current) => !current)}
+                  aria-pressed={historicalAttendanceMode}
+                >
+                  {historicalAttendanceMode ? 'العودة لتسجيل حضور اليوم' : 'تسجيل حضور سابق (ترحيل ورقي)'}
+                </button>
+                {historicalAttendanceMode && (
+                  <div style={{ marginTop: 12 }}>
+                    <label className="field-group" htmlFor="attendance-date">
+                      تاريخ الحضور الورقي
+                      <input
+                        id="attendance-date"
+                        type="date"
+                        value={selectedAttendanceDate}
+                        max={getLocalDate()}
+                        onChange={(event) => setSelectedAttendanceDate(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <p style={{ margin: '8px 0 0' }}>
+                      ستُسجل الحضور والغياب على التاريخ المحدد، مع حفظ وقت الترحيل واسم المشرف في سجل الجلسة.
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
 
             <div className="field-group">
               <label htmlFor="year-select">السنة الدراسية</label>
@@ -5450,14 +6387,31 @@ export default function AttendancePage() {
 
             <div className="field-group">
               <label htmlFor="course-select">اختر المادة</label>
-              <select id="course-select" value={selectedCourse} onChange={(e) => setSelectedCourse(e.target.value)}>
-                <option value="">-- اختر المادة --</option>
-                {(academicManagementLoaded
-                  ? academicSubjects.filter((item) => item.student_year === selectedYear).map((item) => item.name)
-                  : courseOptions).map((course) => (
-                  <option value={course} key={course}>{course}</option>
+              <select
+                id="course-select"
+                value={selectedCourse}
+                onChange={(e) => setSelectedCourse(e.target.value)}
+                disabled={!academicManagementLoaded || academicManagementLoading
+                  || !academicSubjects.some((item) => item.student_year === selectedYear)}
+              >
+                <option value="">
+                  {!academicManagementLoaded
+                    ? academicManagementLoading ? 'جارٍ تحميل المواد...' : 'تعذر تحميل المواد؛ حدّث القائمة'
+                    : academicSubjects.some((item) => item.student_year === selectedYear)
+                      ? '-- اختر المادة --'
+                      : 'لا توجد مواد مسجلة لهذه السنة'}
+                </option>
+                {academicSubjects.filter((item) => item.student_year === selectedYear).map((subject) => (
+                  <option value={subject.name} key={subject.id}>{subject.name}</option>
                 ))}
               </select>
+              {academicManagementNotice && academicManagementNoticeType === 'error'
+                && <p className="teacher-account-notice error" role="alert">{academicManagementNotice}</p>}
+              {!academicManagementLoaded && !academicManagementLoading && (
+                <button type="button" className="action-button" onClick={() => void refreshAcademicManagement()}>
+                  إعادة تحميل المواد والفئات
+                </button>
+              )}
             </div>
 
             <div className="field-group">
@@ -5470,22 +6424,91 @@ export default function AttendancePage() {
               </select>
             </div>
 
-            <button className="action-button primary" type="button" onClick={startSession} disabled={loading}>
-              {loading ? 'جاري تحميل البيانات...' : 'بدء جلسة الحضور'}
+            <button className="action-button primary" type="button" onClick={startSession}
+              disabled={loading || academicManagementLoading || !academicManagementLoaded || !selectedCourse
+                || Boolean(editGraceUntil && editGraceUntil > Date.now())}>
+              {loading ? 'جاري تحميل البيانات...' : historicalAttendanceMode ? 'بدء ترحيل الحضور السابق' : 'بدء جلسة الحضور'}
             </button>
 
             <div className="session-info" style={{ marginTop: 20 }}>
-              <strong>الجلسات خلال آخر ساعة</strong>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                <strong>سجل جلسات الحضور والغياب</strong>
+                {supervisorDegree === '1' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <select
+                      aria-label="نطاق تنزيل جلسات الحضور"
+                      value={attendanceExportScope}
+                      onChange={(event) => setAttendanceExportScope(event.target.value as 'all' | 'course' | 'session')}
+                    >
+                      <option value="all">كل الجلسات المحفوظة</option>
+                      <option value="course">جلسات مادة محددة</option>
+                      <option value="session">جلسة محددة</option>
+                    </select>
+                    {attendanceExportScope === 'course' && (
+                      <select
+                        aria-label="المادة المراد تصدير جلساتها"
+                        value={attendanceExportCourse}
+                        onChange={(event) => setAttendanceExportCourse(event.target.value)}
+                      >
+                        <option value="">-- اختر المادة --</option>
+                        {exportableAttendanceCourses.map((course) => <option value={course} key={course}>{course}</option>)}
+                      </select>
+                    )}
+                    {attendanceExportScope === 'session' && (
+                      <select
+                        aria-label="جلسة الحضور المراد تصديرها"
+                        value={attendanceExportSessionId}
+                        onChange={(event) => setAttendanceExportSessionId(event.target.value)}
+                      >
+                        <option value="">-- اختر الجلسة --</option>
+                        {exportableAttendanceSessions.map((session) => (
+                          <option value={session.id} key={session.id}>
+                            {session.course} - الفئة {session.classValue} - {session.sessionDate}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      className="action-button"
+                      onClick={() => void downloadAttendanceSessionsExcel()}
+                      disabled={attendanceExporting || !exportableAttendanceSessions.length
+                        || (attendanceExportScope === 'course' && !attendanceExportCourse)
+                        || (attendanceExportScope === 'session' && !attendanceExportSessionId)}
+                    >
+                      {attendanceExporting ? 'جاري تجهيز Excel...' : 'تنزيل Excel'}
+                    </button>
+                    <small>يشمل التصدير الجلسات المحفوظة فقط.</small>
+                  </div>
+                )}
+              </div>
               {recentSessions.length === 0 ? (
-                <div style={{ marginTop: 8 }}>لا توجد جلسات مسجلة خلال آخر ساعة.</div>
+                <div style={{ marginTop: 8 }}>لا توجد جلسات مسجلة.</div>
               ) : (
                 <div style={{ marginTop: 8 }}>
                   {recentSessions.map((session) => (
                     <div key={session.id} style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                       <span>
-                        {session.course} - الفئة {session.classValue} - {session.supervisor} - {new Date(session.startedAt).toLocaleTimeString('ar-EG')}
+                        {session.isPaperImport ? 'ترحيل ورقي - ' : ''}{session.course} - الفئة {session.classValue} - {session.sessionDate} - {session.supervisor} - {new Date(session.startedAt).toLocaleTimeString('ar-EG')} - {session.status}
                       </span>
-                      {supervisorDegree === '1' && session.status !== 'نشطة' && session.endedAt && (
+                      {session.status !== 'محفوظة'
+                        && normalizeSupervisorValue(session.supervisor) === normalizeSupervisorValue(supervisorUsername)
+                        && (
+                          <Link className="action-button" href={`/attendance/${encodeURIComponent(session.id)}`}>
+                            رابط استئناف الجلسة
+                          </Link>
+                        )}
+                      {supervisorDegree === '1' && (
+                        <button
+                          className="action-button"
+                          type="button"
+                          onClick={() => void openSessionDetails(session)}
+                          disabled={sessionDetailsLoading}
+                        >
+                          تفاصيل الجلسة
+                        </button>
+                      )}
+                      {supervisorDegree === '1' && (
                         <button
                           className="action-button danger"
                           type="button"
@@ -5500,12 +6523,43 @@ export default function AttendancePage() {
                 </div>
               )}
             </div>
+            {selectedSessionDetails && (
+              <div className="attendance-qr-scanner-backdrop" onClick={() => setSelectedSessionDetails(null)}>
+                <section className="attendance-qr-scanner-dialog" role="dialog" aria-modal="true" aria-label="تفاصيل جلسة الحضور" onClick={(event) => event.stopPropagation()}>
+                  <div className="attendance-qr-scanner-heading">
+                    <div>
+                      <h2>تفاصيل جلسة الحضور</h2>
+                      <p>{selectedSessionDetails.session.isPaperImport ? 'ترحيل ورقي - ' : ''}{selectedSessionDetails.session.course} - الفئة {selectedSessionDetails.session.classValue} - التاريخ {selectedSessionDetails.session.sessionDate} - المشرف {selectedSessionDetails.session.supervisor}</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="action-button primary" onClick={printSelectedAttendanceSession}>طباعة الجلسة</button>
+                      <button type="button" className="attendance-qr-scanner-close" onClick={() => setSelectedSessionDetails(null)}>إغلاق</button>
+                    </div>
+                  </div>
+                  {selectedSessionDetails.records.length ? (
+                    <div style={{ display: 'grid', gap: 8, maxHeight: '55vh', overflow: 'auto' }}>
+                      {selectedSessionDetails.records.map((record) => (
+                        <article key={record.studentId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid #e2e8f0', padding: '8px 4px', flexWrap: 'wrap' }}>
+                          <strong>{record.studentName || record.studentId}</strong>
+                          <span>{record.studentId}</span>
+                          <b className={['حاضر', 'present'].includes(record.status) ? 'teacher-record-status present' : 'teacher-record-status absent'}>{record.status}</b>
+                          {record.time && <span>{record.time}</span>}
+                          {record.absenceReason && <small>السبب: {record.absenceReason}</small>}
+                        </article>
+                      ))}
+                    </div>
+                  ) : <p>لا توجد سجلات حضور مرتبطة بهذه الجلسة.</p>}
+                </section>
+              </div>
+            )}
           </section>
         )}
 
         {supervisorLoggedIn && loading && <div className="loading-box">جاري تحميل البيانات...</div>}
 
-        {supervisorLoggedIn && sessionActive && (Boolean(editGraceUntil && editGraceUntil > Date.now()) || supervisorDegree !== '4' || attendanceWindowOpen) && (
+        {supervisorLoggedIn && sessionActive && (Boolean(editGraceUntil && editGraceUntil > Date.now())
+          || supervisorDegree !== '4' || attendanceWindowOpen
+          || (supervisorAccountType === 'support_student' && isHistoricalSession)) && (
           <section className="panel">
             <div className="panel-header attendance-scanner-header">
               <span>
@@ -5513,32 +6567,43 @@ export default function AttendancePage() {
                   ? 'تم إغلاق الحضور - مهلة التعديل 10 دقائق'
                   : 'جلسة الحضور النشطة'}
               </span>
-              <button
-                type="button"
-                className="action-button primary attendance-qr-scan-button"
-                onClick={() => { scannedQrStudentIdsRef.current.clear(); setQrScannerError(''); setShowQrScanner(true); }}
-              >
-                <ScanLine size={17} aria-hidden="true" />
-                <span>مسح QR للطالب</span>
-              </button>
-              <button
-                type="button"
-                className="action-button attendance-telegram-all-button"
-                onClick={() => void handleSendTelegramToAll()}
-                disabled={isSendingTelegramToAll || !students.some((student) => {
-                  const enabled = student.telegram_notifications_enabled ?? student['telegram_notifications_enabled'] ?? false;
-                  const isEnabled = typeof enabled === 'string'
-                    ? ['true', '1', 'yes'].includes(enabled.trim().toLowerCase())
-                    : Boolean(enabled);
-                  return isEnabled && Boolean(String(student.telegram_chat_id ?? student['telegram_chat_id'] ?? '').trim());
-                })}
-              >
-                {isSendingTelegramToAll ? 'جارٍ الإرسال للكل...' : 'إرسال تلجرام للكل'}
-              </button>
+              {!isHistoricalSession && (
+                <button
+                  type="button"
+                  className="action-button primary attendance-qr-scan-button"
+                  onClick={() => { scannedQrStudentIdsRef.current.clear(); setQrScannerError(''); setShowQrScanner(true); }}
+                >
+                  <ScanLine size={17} aria-hidden="true" />
+                  <span>مسح QR للطالب</span>
+                </button>
+              )}
+              {!isHistoricalSession && (
+                <button
+                  type="button"
+                  className="action-button attendance-telegram-all-button"
+                  onClick={() => void handleSendTelegramToAll()}
+                  disabled={isSendingTelegramToAll || !students.some((student) => {
+                    const enabled = student.telegram_notifications_enabled ?? student['telegram_notifications_enabled'] ?? false;
+                    const isEnabled = typeof enabled === 'string'
+                      ? ['true', '1', 'yes'].includes(enabled.trim().toLowerCase())
+                      : Boolean(enabled);
+                    return isEnabled && Boolean(String(student.telegram_chat_id ?? student['telegram_chat_id'] ?? '').trim());
+                  })}
+                >
+                  {isSendingTelegramToAll ? 'جارٍ الإرسال للكل...' : 'إرسال تلجرام للكل'}
+                </button>
+              )}
             </div>
 
             <div className="session-info">
-              جلسة الحضور النشطة: <strong>{currentCourseText}</strong> - الفئة <strong>{currentClassText}</strong>
+              {isHistoricalSession ? 'ترحيل حضور ورقي بتاريخ' : 'جلسة الحضور النشطة'}
+              {isHistoricalSession && <> <strong>{activeSession?.sessionDate}</strong> - </>}
+              <strong>{currentCourseText}</strong> - الفئة <strong>{currentClassText}</strong>
+              {activeSession && (
+                <div style={{ marginTop: 6 }}>
+                  رابط استئناف الجلسة: <Link href={`/attendance/${encodeURIComponent(activeSession.id)}`}>/attendance/{activeSession.id}</Link>
+                </div>
+              )}
             </div>
 
             <div className="stats-grid">
@@ -5560,7 +6625,7 @@ export default function AttendancePage() {
               </div>
             </div>
 
-            {(!editGraceUntil || editGraceUntil <= Date.now()) && <div className="student-actions" style={{ marginBottom: 18, gap: 12, alignItems: 'center', justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+            {(!editGraceUntil || editGraceUntil <= Date.now()) && !isHistoricalSession && <div className="student-actions" style={{ marginBottom: 18, gap: 12, alignItems: 'center', justifyContent: 'flex-start', flexWrap: 'wrap' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span>نطاق الموجة</span>
                 <select
@@ -5759,12 +6824,9 @@ export default function AttendancePage() {
                 type="button"
                 className="action-button warning"
                 onClick={resetSession}
-                disabled={Boolean(editGraceUntil && editGraceUntil > Date.now()) || students.some((student) => {
-                  const studentId = getStudentIdentifier(student);
-                  return attendanceData[studentId]?.status !== 'present' && attendanceData[studentId]?.status !== 'absent';
-                })}
+                disabled={Boolean(editGraceUntil && editGraceUntil > Date.now())}
               >
-                إعادة تعيين
+                ترك الجلسة مؤقتاً
               </button>
               <button
                 type="button"
