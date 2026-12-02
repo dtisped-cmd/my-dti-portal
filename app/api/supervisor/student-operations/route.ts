@@ -138,6 +138,93 @@ export async function POST(request: Request) {
   if (!supabase) return responseError('student-operations-service-not-configured', 503);
 
   try {
+    if (action === 'issue-warning') {
+      const verification = await verifyFirstDegreeSupervisor(supabase, username, password);
+      if (verification.failed) return responseError('supervisor-lookup-failed', 503);
+      if (!verification.valid) return responseError('first-degree-supervisor-required', 403);
+
+      const targetType = clean(body.targetType, 20);
+      const studentId = clean(body.studentId, 40);
+      const className = clean(body.className, 80);
+      const year = clean(body.year, 40);
+      const reason = clean(body.reason, 300);
+      const details = clean(body.details, 1500);
+      if (!reason || !['student', 'class'].includes(targetType)) {
+        return responseError('invalid-warning-request', 400);
+      }
+
+      if (targetType === 'student' && !studentId) return responseError('invalid-student-id', 400);
+      if (targetType === 'class' && (!className || !['أولى', 'ثانية'].includes(year))) {
+        return responseError('invalid-warning-class', 400);
+      }
+
+      const recipients: Record<string, unknown>[] = [];
+      const recipientPageSize = 500;
+      for (let offset = 0; ; offset += recipientPageSize) {
+        let studentsQuery = supabase.from('students')
+          .select('"الرقم الجامعي", "اسم الطالب", "اسم الاب", "الكنية"')
+          .order('الرقم الجامعي', { ascending: true })
+          .range(offset, offset + recipientPageSize - 1);
+        if (targetType === 'student') studentsQuery = studentsQuery.eq('الرقم الجامعي', studentId);
+        else studentsQuery = studentsQuery.eq('الفئة', className).eq('السنه الدراسية', year);
+
+        const { data, error: recipientsError } = await studentsQuery;
+        if (recipientsError) {
+          console.error('[student-operations] warning recipient lookup failed:', recipientsError.message);
+          return responseError('warning-recipient-lookup-failed', 500);
+        }
+        recipients.push(...(data ?? []) as Record<string, unknown>[]);
+        if (targetType === 'student' || (data ?? []).length < recipientPageSize) break;
+      }
+      if (!recipients.length) return responseError('warning-recipients-not-found', 404);
+
+      const now = new Date();
+      const dateParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Damascus',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(now);
+      const datePart = (type: string) => dateParts.find((part) => part.type === type)?.value ?? '';
+      const warningDate = `${datePart('year')}-${datePart('month')}-${datePart('day')}`;
+      const warningTime = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Damascus', hour12: false });
+      const warningRows = recipients.map((student) => ({
+        'الرقم الجامعي': clean(student['الرقم الجامعي'], 40),
+        'اسم الطالب': studentName(student),
+        'نوع الإنذار': 'إنذار إداري',
+        'السبب': reason,
+        'التفاصيل': details,
+        'التاريخ': warningDate,
+        'الوقت': warningTime,
+        'المشرف': username,
+        'تم الإرسال': true,
+      }));
+
+      let insertedCount = 0;
+      for (let offset = 0; offset < warningRows.length; offset += recipientPageSize) {
+        const batch = warningRows.slice(offset, offset + recipientPageSize);
+        const { error: insertError } = await supabase.from('الإنذارات').insert(batch);
+        if (insertError) {
+          console.error('[student-operations] warning insert failed:', insertError.message);
+          const message = insertedCount
+            ? `تعذر حفظ بقية الإنذارات. تم حفظها لعدد ${insertedCount} طالب حتى الآن.`
+            : 'تعذر حفظ الإنذار.';
+          return responseError('student-warning-create-failed', 500, message);
+        }
+        insertedCount += batch.length;
+      }
+
+      await audit(request, username, 'student_warning_created', {
+        targetType,
+        studentId: targetType === 'student' ? studentId : undefined,
+        className: targetType === 'class' ? className : undefined,
+        year: targetType === 'class' ? year : undefined,
+        recipientCount: insertedCount,
+        reason,
+      }, 'supervisor');
+      return NextResponse.json({ success: true, recipientCount: insertedCount });
+    }
+
     if (action === 'list-students') {
       const verification = await verifyFirstDegreeSupervisor(supabase, username, password);
       if (verification.failed) return responseError('supervisor-lookup-failed', 503);

@@ -6166,6 +6166,35 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   resize: vertical;
 }
 
+.student-password-field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-password-field input {
+  min-width: 0;
+  min-height: 46px;
+  flex: 1;
+  border: 1px solid var(--page-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--page-surface-strong);
+  color: var(--page-text);
+  font-family: inherit;
+}
+
+.student-password-field button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+}
+
 .student-management-actions {
   display: flex;
   flex-wrap: wrap;
@@ -6341,11 +6370,54 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
 .student-message-modal {
   width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: 22px;
   border: 1px solid #e8dfc9;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+}
+
+.student-warning-class-fields,
+.student-warning-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.student-warning-class-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.student-warning-class-fields label,
+.student-warning-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--page-text);
+  font-weight: 700;
+}
+
+.student-warning-class-fields select,
+.student-warning-form input,
+.student-warning-form textarea {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--page-border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--page-surface-strong);
+  color: var(--page-text);
+  font: inherit;
+}
+
+.student-warning-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.student-warning-form .student-form-actions {
+  margin-top: 4px;
 }
 
 .student-file-modal {
@@ -6569,6 +6641,10 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 
   .student-message-modal {
     padding: 16px;
+  }
+
+  .student-warning-class-fields {
+    grid-template-columns: 1fr;
   }
 
   .student-message-modal-actions {
@@ -6936,15 +7012,20 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
 .attendance-qr-scanner-backdrop {
   position: fixed;
   inset: 0;
+  min-height: 100dvh;
   z-index: 21000;
   display: grid;
   place-items: center;
-  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: rgba(10, 22, 18, 0.76);
 }
 
 .attendance-qr-scanner-dialog {
   width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: 18px;
   border: 1px solid #e8dfc9;
   border-radius: 12px;
@@ -7672,12 +7753,79 @@ html[data-theme='dark'] .warning-item.teacher-alert-warning .warning-reason {
   color: #a63b36;
 }
 
+.attendance-student-search {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.attendance-student-search > label {
+  color: #344054;
+  font-weight: 700;
+}
+
+.attendance-student-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.attendance-student-search-controls input {
+  min-width: min(260px, 100%);
+  min-height: 42px;
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.attendance-student-search-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.attendance-student-search-count {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.attendance-scroll-controls {
+  position: fixed;
+  inset-inline-end: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 1000;
+  display: grid;
+  gap: 8px;
+}
+
+.attendance-scroll-controls button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #d5dce5;
+  border-radius: 50%;
+  background: #fff;
+  color: #334155;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, .2);
+  cursor: pointer;
+}
+
+.attendance-scroll-controls button:hover {
+  background: #f1f5f9;
+}
+
 @media (max-width: 520px) {
   .attendance-qr-scanner-backdrop {
-    padding: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
   }
 
   .attendance-qr-scanner-dialog {
+    max-height: calc(100dvh - 16px);
     padding: 12px;
   }
 }

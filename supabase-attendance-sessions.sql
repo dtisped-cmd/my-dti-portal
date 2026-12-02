@@ -30,31 +30,9 @@ alter table public."الإنذارات"
 
 drop index if exists public.attendance_one_session_per_course_class_day;
 
--- Keep historical sessions intact; only one duplicate row per day retains the indexed date.
-with ranked_sessions as (
-  select
-    session_id,
-    row_number() over (
-      partition by
-        "المادة",
-        "الفئة",
-        coalesce(session_date, (started_at at time zone 'UTC')::date)
-      order by started_at, session_id
-    ) as duplicate_number
-  from public."جلسات الحضور"
-)
-update public."جلسات الحضور" as sessions
-set session_date = case
-  when ranked_sessions.duplicate_number = 1
-    then coalesce(sessions.session_date, (sessions.started_at at time zone 'UTC')::date)
-  else null
-end
-from ranked_sessions
-where sessions.session_id = ranked_sessions.session_id;
-
-create unique index if not exists attendance_one_session_per_course_class_day
-  on public."جلسات الحضور" ("المادة", "الفئة", session_date)
-  where session_date is not null;
+update public."جلسات الحضور"
+set session_date = (started_at at time zone 'UTC')::date
+where session_date is null;
 
 create unique index if not exists attendance_one_record_per_session_student
   on public."الحضور" ("الرقم الجامعي", "التاريخ", session_id)
